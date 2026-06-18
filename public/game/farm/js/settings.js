@@ -4,8 +4,8 @@
 
 const Settings = (() => {
   const VOLUME_KEY = 'gs-volume';
-  const DEFAULT_VOLUME = 0.35;
-  const MAX_VOLUME = 0.7;
+  const DEFAULT_VOLUME = 0.75;
+  const MAX_VOLUME = 1.0;
 
   const PROGRESS_KEYS = [
     'gs-truth-streak',

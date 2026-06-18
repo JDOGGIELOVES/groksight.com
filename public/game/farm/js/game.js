@@ -223,9 +223,15 @@ function handleCardClick(cardId) {
     state.flipStartTime = Date.now();
   }
 
-  AnimalAudio.playFlipRustle();
   flipCard(cardId, true);
   state.flipped.push(cardId);
+
+  const card = state.cards.find((c) => c.id === cardId);
+  if (card) {
+    if (state.flipped.length === 1) {
+      AnimalAudio.startAnimalLoop(card.animalId);
+    }
+  }
 
   if (state.flipped.length === 2) {
     state.moves++;
@@ -297,7 +303,7 @@ function handleMismatch(firstId, secondId) {
   setBoardLocked(true);
 
   setTimeout(() => {
-    AnimalAudio.stopMismatchLoop();
+    AnimalAudio.stopAllAnimalLoops();
     flipCard(firstId, false);
     flipCard(secondId, false);
     state.flipped = [];
@@ -405,7 +411,7 @@ function resetState() {
 
 async function startGame() {
   hideWin();
-  AnimalAudio.stopMismatchLoop();
+  AnimalAudio.stopAllAnimalLoops();
   if (Progress.isSoundEnabled()) {
     await AnimalAudio.init();
   }
@@ -418,7 +424,7 @@ async function startGame() {
 
 function goToMenu() {
   hideWin();
-  AnimalAudio.stopMismatchLoop();
+  AnimalAudio.stopAllAnimalLoops();
   refreshAnimalsBarn();
   refreshLeaderboards();
   refreshTitleStreak();
