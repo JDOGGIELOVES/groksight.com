@@ -1,6 +1,5 @@
 /**
- * GrokSight Animal Match — Farm radio + loud looping animal sounds
- * Flip: animal loops loudly. Mismatch: both loop. Match: loud harmony burst.
+ * GrokSight Animal Match — Farm radio + real recorded animal sounds (looping)
  */
 
 const AnimalAudio = (() => {
@@ -14,15 +13,56 @@ const AnimalAudio = (() => {
   let volume = 0.75;
   let radio = null;
   let radioTimer = null;
-  let animalLoopTimer = null;
+  let activeSources = [];
+  let buffers = {};
+  let samplesReady = false;
+  let samplesLoading = null;
 
-  const MUSIC_MIX = 0.2;
-  const SFX_MIX = 2.8;
+  const MUSIC_MIX = 0.18;
+  const SFX_MIX = 2.6;
+  const ANIMAL_VOL = 1.85;
 
-  const SOUND_DURATION = {
-    cow: 950, dog: 580, cat: 620, frog: 400, pig: 500, chicken: 450,
-    sheep: 880, horse: 820, duck: 380, goat: 500, turkey: 620, rabbit: 360,
-    rooster: 560, donkey: 820, mouse: 320, owl: 580, bee: 360, llama: 820,
+  const SOUND_FILES = {
+    cow: 'sounds/cow.mp3',
+    dog: 'sounds/dog.mp3',
+    cat: 'sounds/cat.mp3',
+    frog: 'sounds/frog.mp3',
+    pig: 'sounds/pig.mp3',
+    chicken: 'sounds/chicken.mp3',
+    sheep: 'sounds/sheep.mp3',
+    horse: 'sounds/horse.mp3',
+    duck: 'sounds/duck.mp3',
+    goat: 'sounds/goat.mp3',
+    turkey: 'sounds/turkey.mp3',
+    rabbit: 'sounds/rabbit.mp3',
+    rooster: 'sounds/rooster.mp3',
+    donkey: 'sounds/donkey.mp3',
+    mouse: 'sounds/mouse.mp3',
+    owl: 'sounds/owl.mp3',
+    bee: 'sounds/bee.mp3',
+    llama: 'sounds/llama.mp3',
+  };
+
+  /** Trim loops to the clearest part of each recording */
+  const SAMPLE_TRIM = {
+    cow: { start: 0, end: 2.2 },
+    dog: { start: 0, end: 1.1 },
+    cat: { start: 0, end: 1.4 },
+    frog: { start: 0, end: 1.6 },
+    pig: { start: 0, end: 2.8 },
+    chicken: { start: 0, end: 2.4 },
+    sheep: { start: 0, end: 2.0 },
+    horse: { start: 0, end: 2.5 },
+    duck: { start: 0, end: 1.2 },
+    goat: { start: 0, end: 1.8 },
+    turkey: { start: 0, end: 2.2 },
+    rabbit: { start: 0, end: 0.9 },
+    rooster: { start: 0, end: 2.5 },
+    donkey: { start: 0, end: 3.0 },
+    mouse: { start: 0, end: 0.8 },
+    owl: { start: 0, end: 1.8 },
+    bee: { start: 0, end: 2.0 },
+    llama: { start: 0, end: 2.2 },
   };
 
   function applyVolume() {
@@ -59,11 +99,11 @@ const AnimalAudio = (() => {
       musicBus = ctx.createGain();
       sfxBus = ctx.createGain();
       sfxComp = ctx.createDynamicsCompressor();
-      sfxComp.threshold.value = -10;
-      sfxComp.knee.value = 8;
+      sfxComp.threshold.value = -8;
+      sfxComp.knee.value = 10;
       sfxComp.ratio.value = 3;
       sfxComp.attack.value = 0.003;
-      sfxComp.release.value = 0.12;
+      sfxComp.release.value = 0.1;
       musicBus.gain.value = MUSIC_MIX;
       sfxBus.gain.value = SFX_MIX;
       musicBus.connect(masterGain);
@@ -87,8 +127,42 @@ const AnimalAudio = (() => {
     return Promise.resolve(true);
   }
 
+  function assetBase() {
+    const base = document.querySelector('base')?.href;
+    return base || `${window.location.origin}/game/farm/`;
+  }
+
+  async function loadSamples() {
+    if (samplesReady) return true;
+    if (samplesLoading) return samplesLoading;
+
+    samplesLoading = (async () => {
+      ensureContext();
+      const base = assetBase();
+      const entries = Object.entries(SOUND_FILES);
+
+      await Promise.all(entries.map(async ([id, path]) => {
+        try {
+          const url = new URL(path, base).href;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const ab = await res.arrayBuffer();
+          buffers[id] = await ctx.decodeAudioData(ab);
+        } catch (err) {
+          console.warn(`[AnimalAudio] Failed to load ${id}:`, err);
+        }
+      }));
+
+      samplesReady = true;
+      return true;
+    })();
+
+    return samplesLoading;
+  }
+
   async function unlock() {
     await resumeContext();
+    await loadSamples();
     applyVolume();
     if (enabled) startRadio();
     return true;
@@ -96,22 +170,56 @@ const AnimalAudio = (() => {
 
   function init() { return unlock(); }
 
-  function soundDuration(id) {
-    return SOUND_DURATION[id] || 700;
-  }
-
-  function loopInterval(id) {
-    return Math.max(280, soundDuration(id) * 0.72);
-  }
-
   function duckRadio() {
     if (!musicBus || !ctx) return;
-    musicBus.gain.setTargetAtTime(MUSIC_MIX * 0.12, ctx.currentTime, 0.04);
+    musicBus.gain.setTargetAtTime(MUSIC_MIX * 0.08, ctx.currentTime, 0.04);
   }
 
   function unduckRadio() {
     if (!musicBus || !ctx) return;
-    musicBus.gain.setTargetAtTime(MUSIC_MIX, ctx.currentTime, 0.2);
+    musicBus.gain.setTargetAtTime(MUSIC_MIX, ctx.currentTime, 0.25);
+  }
+
+  function stopActiveSources() {
+    activeSources.forEach((src) => {
+      try { src.stop(); } catch (_) {}
+    });
+    activeSources = [];
+  }
+
+  function playSample(id, { loop = false, vol = ANIMAL_VOL, delay = 0 } = {}) {
+    if (!enabled || !buffers[id]) return null;
+    ensureContext();
+    duckRadio();
+
+    const source = ctx.createBufferSource();
+    source.buffer = buffers[id];
+    source.loop = loop;
+
+    const trim = SAMPLE_TRIM[id];
+    if (trim) {
+      const end = Math.min(trim.end, buffers[id].duration);
+      source.loopStart = trim.start;
+      source.loopEnd = end;
+    }
+
+    const gain = ctx.createGain();
+    gain.gain.value = vol;
+
+    source.connect(gain);
+    gain.connect(sfxBus);
+    source.start(ctx.currentTime + delay);
+
+    if (loop) activeSources.push(source);
+    else {
+      source.onended = () => {
+        activeSources = activeSources.filter((s) => s !== source);
+        if (activeSources.length === 0) unduckRadio();
+      };
+      activeSources.push(source);
+    }
+
+    return source;
   }
 
   /* ── Farm House Radio ── */
@@ -243,350 +351,10 @@ const AnimalAudio = (() => {
     radio = null;
   }
 
-  /* ── Loud cartoon animal sounds ── */
-  const soundBuilders = {
-    cow(t, bus, vol) {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'sawtooth';
-      o.frequency.setValueAtTime(115, t);
-      o.frequency.linearRampToValueAtTime(58, t + 0.7);
-      o.frequency.linearRampToValueAtTime(72, t + 0.95);
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(vol * 1.35, t + 0.05);
-      g.gain.setValueAtTime(vol * 1.2, t + 0.65);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
-      const f = ctx.createBiquadFilter();
-      f.type = 'lowpass';
-      f.frequency.value = 420;
-      o.connect(f);
-      f.connect(g);
-      g.connect(bus);
-      o.start(t);
-      o.stop(t + 0.95);
-    },
-    dog(t, bus, vol) {
-      [0, 0.17, 0.36].forEach((d) => {
-        const n = ctx.createBufferSource();
-        const len = Math.floor(ctx.sampleRate * 0.16);
-        const lb = ctx.createBuffer(1, len, ctx.sampleRate);
-        const nd = lb.getChannelData(0);
-        for (let i = 0; i < len; i++) nd[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.12));
-        n.buffer = lb;
-        const o = ctx.createOscillator();
-        o.type = 'square';
-        o.frequency.value = 195;
-        const g = ctx.createGain();
-        g.gain.setValueAtTime(vol * 1.5, t + d);
-        g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.16);
-        const f = ctx.createBiquadFilter();
-        f.type = 'bandpass';
-        f.frequency.value = 720;
-        f.Q.value = 1;
-        n.connect(f);
-        o.connect(f);
-        f.connect(g);
-        g.connect(bus);
-        n.start(t + d);
-        o.start(t + d);
-        o.stop(t + d + 0.16);
-      });
-    },
-    cat(t, bus, vol) {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'sine';
-      o.frequency.setValueAtTime(380, t);
-      o.frequency.linearRampToValueAtTime(920, t + 0.18);
-      o.frequency.linearRampToValueAtTime(480, t + 0.62);
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(vol * 1.4, t + 0.04);
-      g.gain.setValueAtTime(vol * 1.1, t + 0.35);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.62);
-      o.connect(g);
-      g.connect(bus);
-      o.start(t);
-      o.stop(t + 0.62);
-    },
-    frog(t, bus, vol) {
-      [0, 0.2].forEach((d) => {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'square';
-        o.frequency.setValueAtTime(340, t + d);
-        o.frequency.exponentialRampToValueAtTime(95, t + d + 0.16);
-        g.gain.setValueAtTime(vol * 1.2, t + d);
-        g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.2);
-        o.connect(g);
-        g.connect(bus);
-        o.start(t + d);
-        o.stop(t + d + 0.2);
-      });
-    },
-    pig(t, bus, vol) {
-      [0, 0.1, 0.21, 0.33].forEach((d, i) => {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(240 - i * 18, t + d);
-        o.frequency.exponentialRampToValueAtTime(85, t + d + 0.1);
-        g.gain.setValueAtTime(vol * 1.45, t + d);
-        g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.13);
-        const f = ctx.createBiquadFilter();
-        f.type = 'bandpass';
-        f.frequency.value = 300;
-        f.Q.value = 2.2;
-        o.connect(f);
-        f.connect(g);
-        g.connect(bus);
-        o.start(t + d);
-        o.stop(t + d + 0.13);
-      });
-    },
-    chicken(t, bus, vol) {
-      [0, 0.08, 0.16, 0.24, 0.32].forEach((d) => {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'square';
-        o.frequency.value = 950 + Math.random() * 350;
-        g.gain.setValueAtTime(vol * 0.95, t + d);
-        g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.08);
-        o.connect(g);
-        g.connect(bus);
-        o.start(t + d);
-        o.stop(t + d + 0.08);
-      });
-    },
-    sheep(t, bus, vol) {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'sawtooth';
-      o.frequency.value = 340;
-      const lfo = ctx.createOscillator();
-      lfo.frequency.value = 26;
-      const lfoG = ctx.createGain();
-      lfoG.gain.value = 130;
-      lfo.connect(lfoG);
-      lfoG.connect(o.frequency);
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(vol * 1.4, t + 0.06);
-      g.gain.setValueAtTime(vol * 1.25, t + 0.6);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.88);
-      const f = ctx.createBiquadFilter();
-      f.type = 'lowpass';
-      f.frequency.value = 950;
-      o.connect(f);
-      f.connect(g);
-      g.connect(bus);
-      o.start(t);
-      lfo.start(t);
-      o.stop(t + 0.88);
-      lfo.stop(t + 0.88);
-    },
-    horse(t, bus, vol) {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'sawtooth';
-      o.frequency.setValueAtTime(200, t);
-      o.frequency.linearRampToValueAtTime(780, t + 0.35);
-      o.frequency.linearRampToValueAtTime(420, t + 0.82);
-      g.gain.setValueAtTime(vol * 1.3, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.82);
-      const f = ctx.createBiquadFilter();
-      f.type = 'bandpass';
-      f.frequency.value = 520;
-      o.connect(f);
-      f.connect(g);
-      g.connect(bus);
-      o.start(t);
-      o.stop(t + 0.82);
-    },
-    duck(t, bus, vol) {
-      [0, 0.12].forEach((d) => {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'square';
-        o.frequency.setValueAtTime(240, t + d);
-        o.frequency.exponentialRampToValueAtTime(120, t + d + 0.1);
-        g.gain.setValueAtTime(vol * 1.25, t + d);
-        g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.2);
-        o.connect(g);
-        g.connect(bus);
-        o.start(t + d);
-        o.stop(t + d + 0.2);
-      });
-    },
-    goat(t, bus, vol) {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'sine';
-      o.frequency.setValueAtTime(420, t);
-      o.frequency.linearRampToValueAtTime(720, t + 0.18);
-      o.frequency.linearRampToValueAtTime(500, t + 0.5);
-      g.gain.setValueAtTime(vol * 1.3, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
-      o.connect(g);
-      g.connect(bus);
-      o.start(t);
-      o.stop(t + 0.5);
-    },
-    turkey(t, bus, vol) {
-      for (let i = 0; i < 10; i++) {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'square';
-        o.frequency.value = 130 + Math.random() * 140;
-        const d = i * 0.055;
-        g.gain.setValueAtTime(vol * 0.55, t + d);
-        g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.05);
-        o.connect(g);
-        g.connect(bus);
-        o.start(t + d);
-        o.stop(t + d + 0.05);
-      }
-    },
-    rabbit(t, bus, vol) {
-      [0, 0.11].forEach((d) => {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(920, t + d);
-        o.frequency.exponentialRampToValueAtTime(1280, t + d + 0.08);
-        g.gain.setValueAtTime(vol * 1.1, t + d);
-        g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.16);
-        o.connect(g);
-        g.connect(bus);
-        o.start(t + d);
-        o.stop(t + d + 0.16);
-      });
-    },
-    rooster(t, bus, vol) {
-      [0, 0.12, 0.28].forEach((d, i) => {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'square';
-        o.frequency.value = 620 + i * 180 + Math.random() * 120;
-        g.gain.setValueAtTime(vol * 1.1, t + d);
-        g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.14);
-        o.connect(g);
-        g.connect(bus);
-        o.start(t + d);
-        o.stop(t + d + 0.14);
-      });
-    },
-    donkey(t, bus, vol) {
-      [0, 0.42].forEach((d, i) => {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(i ? 480 : 240, t + d);
-        o.frequency.linearRampToValueAtTime(i ? 320 : 520, t + d + 0.28);
-        g.gain.setValueAtTime(vol * 1.25, t + d);
-        g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.32);
-        const f = ctx.createBiquadFilter();
-        f.type = 'lowpass';
-        f.frequency.value = 560;
-        o.connect(f);
-        f.connect(g);
-        g.connect(bus);
-        o.start(t + d);
-        o.stop(t + d + 0.32);
-      });
-    },
-    mouse(t, bus, vol) {
-      [0, 0.09, 0.18].forEach((d) => {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'sine';
-        o.frequency.value = 1100 + Math.random() * 250;
-        g.gain.setValueAtTime(vol * 1.0, t + d);
-        g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.07);
-        o.connect(g);
-        g.connect(bus);
-        o.start(t + d);
-        o.stop(t + d + 0.07);
-      });
-    },
-    owl(t, bus, vol) {
-      [0, 0.38].forEach((d) => {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.type = 'sine';
-        o.frequency.setValueAtTime(360, t + d);
-        o.frequency.linearRampToValueAtTime(260, t + d + 0.32);
-        g.gain.setValueAtTime(vol * 1.3, t + d);
-        g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.35);
-        o.connect(g);
-        g.connect(bus);
-        o.start(t + d);
-        o.stop(t + d + 0.35);
-      });
-    },
-    bee(t, bus, vol) {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'sawtooth';
-      o.frequency.value = 260;
-      const lfo = ctx.createOscillator();
-      lfo.frequency.value = 14;
-      const lfoG = ctx.createGain();
-      lfoG.gain.value = 0.35;
-      lfo.connect(lfoG);
-      lfoG.connect(g.gain);
-      g.gain.value = vol * 0.85;
-      o.connect(g);
-      g.connect(bus);
-      o.start(t);
-      lfo.start(t);
-      o.stop(t + 0.36);
-      lfo.stop(t + 0.36);
-    },
-    llama(t, bus, vol) {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.type = 'sawtooth';
-      o.frequency.value = 280;
-      const lfo = ctx.createOscillator();
-      lfo.frequency.value = 18;
-      const lfoG = ctx.createGain();
-      lfoG.gain.value = 95;
-      lfo.connect(lfoG);
-      lfoG.connect(o.frequency);
-      g.gain.setValueAtTime(vol * 1.2, t);
-      g.gain.exponentialRampToValueAtTime(0.001, t + 0.82);
-      o.connect(g);
-      g.connect(bus);
-      o.start(t);
-      lfo.start(t);
-      o.stop(t + 0.82);
-      lfo.stop(t + 0.82);
-    },
-  };
-
-  function playAnimalSound(id, vol = 1.4, delay = 0) {
-    if (!enabled) return false;
-    ensureContext();
-    if (!unlocked) {
-      resumeContext().then(() => playAnimalSound(id, vol, delay));
-      return false;
-    }
-    const builder = soundBuilders[id];
-    if (!builder) return false;
-    duckRadio();
-    const t = ctx.currentTime + delay;
-    builder(t, sfxBus, vol);
-    return true;
-  }
-
-  function playFlipRustle() {
-    /* card flip uses animal voice instead */
-  }
+  function playFlipRustle() {}
 
   function stopAllAnimalLoops() {
-    if (animalLoopTimer) {
-      clearInterval(animalLoopTimer);
-      animalLoopTimer = null;
-    }
+    stopActiveSources();
     unduckRadio();
   }
 
@@ -594,45 +362,50 @@ const AnimalAudio = (() => {
     stopAllAnimalLoops();
   }
 
-  function startLoopBurst(ids, vol = 1.5) {
+  function startLoopBurst(ids, vol = ANIMAL_VOL) {
     stopAllAnimalLoops();
     if (!enabled) return;
 
-    const burst = () => {
-      duckRadio();
-      ids.forEach((id, i) => playAnimalSound(id, vol, i * 0.06));
-    };
+    const ready = ids.filter((id) => buffers[id]);
+    if (!ready.length) return;
 
-    burst();
-    const intervalMs = ids.length > 1
-      ? Math.min(loopInterval(ids[0]), loopInterval(ids[1]))
-      : loopInterval(ids[0]);
-    animalLoopTimer = setInterval(burst, intervalMs);
+    ready.forEach((id, i) => playSample(id, { loop: true, vol, delay: i * 0.04 }));
   }
 
-  /** First card flipped — loop that animal loudly */
   function startAnimalLoop(id) {
     if (!enabled) return;
-    resumeContext().then(() => startLoopBurst([id], 1.55));
+    resumeContext()
+      .then(() => loadSamples())
+      .then(() => startLoopBurst([id]));
   }
 
-  /** Match: loud harmony repeats */
   function playMatchPair(id1, id2) {
     stopAllAnimalLoops();
     if (!enabled) return;
-    resumeContext().then(() => {
-      [0, 0.22, 0.44].forEach((d) => {
-        playAnimalSound(id1, 1.5, d);
-        playAnimalSound(id2, 1.5, d + 0.07);
+    resumeContext()
+      .then(() => loadSamples())
+      .then(() => {
+        [0, 0.35, 0.7].forEach((d) => {
+          playSample(id1, { loop: false, vol: ANIMAL_VOL, delay: d });
+          playSample(id2, { loop: false, vol: ANIMAL_VOL, delay: d + 0.08 });
+        });
+        setTimeout(unduckRadio, 1200);
       });
-      setTimeout(unduckRadio, 900);
-    });
   }
 
-  /** Mismatch: both animals loop loudly until stopped */
   function startMismatchLoop(id1, id2) {
     if (!enabled) return;
-    resumeContext().then(() => startLoopBurst([id1, id2], 1.6));
+    resumeContext()
+      .then(() => loadSamples())
+      .then(() => startLoopBurst([id1, id2], ANIMAL_VOL + 0.15));
+  }
+
+  function playAnimalSound(id, vol = ANIMAL_VOL, delay = 0) {
+    if (!enabled) return false;
+    resumeContext()
+      .then(() => loadSamples())
+      .then(() => playSample(id, { loop: false, vol, delay }));
+    return true;
   }
 
   return {
