@@ -242,6 +242,61 @@ body {
   box-shadow: var(--shadow-farm);
 }
 
+.top-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.btn-skin-switch {
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-decoration: none;
+  padding: 0.4rem 0.65rem;
+  border-radius: 20px;
+  border: 2px solid transparent;
+  transition: transform 0.2s, background 0.2s;
+  white-space: nowrap;
+}
+
+.btn-skin-cosmic {
+  background: rgba(10, 15, 30, 0.85);
+  color: #ffb366;
+  border-color: rgba(255, 140, 66, 0.4);
+}
+
+.btn-skin-cosmic:hover {
+  background: rgba(10, 15, 30, 0.95);
+  transform: scale(1.03);
+}
+
+.btn-skin-hub {
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--grass-dark);
+  border-color: var(--grass-light);
+}
+
+.btn-skin-hub:hover {
+  background: #fff;
+}
+
+.skin-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 0.25rem;
+}
+
+.skin-hint a {
+  color: var(--grass-dark);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skin-hint a:hover {
+  text-decoration: underline;
+}
+
 .brand-icon { font-size: 1.1rem; }
 
 .btn-icon {

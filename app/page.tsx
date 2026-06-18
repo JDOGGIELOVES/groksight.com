@@ -1,5 +1,109 @@
-import { redirect } from "next/navigation";
+"use client";
 
-export default function Home() {
-  redirect("/game/index.html");
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+const SKINS = [
+  {
+    id: "cosmic",
+    href: "/cosmic",
+    emoji: "🚀",
+    title: "Cosmic Memory",
+    subtitle: "SpaceX · Deep Space",
+    description:
+      "Match cosmic icons across the void. Layered audio chaos, Truth Streaks, $BONGA rewards, and Starship launches.",
+    badge: "Original",
+    accent: "from-orange-500/20 to-purple-600/20",
+    border: "hover:border-orange-400/60",
+  },
+  {
+    id: "farm",
+    href: "/game/farm/",
+    emoji: "🐄",
+    title: "Animal Match",
+    subtitle: "Sunny Farmyard",
+    description:
+      "Match cute farm animals with real sounds. Farm House Radio, Animal Streaks, and Grok the friendly farmer.",
+    badge: "New Skin",
+    accent: "from-green-400/25 to-sky-300/25",
+    border: "hover:border-green-400/60",
+  },
+] as const;
+
+const SKIN_KEY = "gs-preferred-skin";
+
+export default function SkinHub() {
+  const [lastSkin, setLastSkin] = useState<string | null>(null);
+
+  useEffect(() => {
+    setLastSkin(localStorage.getItem(SKIN_KEY));
+  }, []);
+
+  const rememberSkin = (id: string) => {
+    localStorage.setItem(SKIN_KEY, id);
+  };
+
+  const continueSkin = SKINS.find((s) => s.id === lastSkin);
+
+  return (
+    <div className="min-h-screen relative overflow-hidden">
+      <div className="absolute inset-0 bg-gradient-to-br from-[#0a0f1e] via-[#121a2e] to-[#1a3a2a]" />
+      <div className="absolute inset-0 opacity-40 cosmic-bg pointer-events-none" />
+
+      <main className="relative z-10 max-w-4xl mx-auto px-6 py-16 md:py-24">
+        <div className="text-center mb-12">
+          <p className="text-xs tracking-[0.35em] text-orange-400/80 mb-3 font-mono">
+            GROKSIGHT.COM
+          </p>
+          <h1 className="text-5xl md:text-7xl font-semibold tracking-tight text-white mb-3">
+            Grok<span className="text-orange-400">Sight</span>
+          </h1>
+          <p className="text-lg md:text-xl text-white/70 max-w-xl mx-auto">
+            Pick your skin — cosmic deep space or sunny farmyard. Same Grok, different vibe.
+          </p>
+        </div>
+
+        {continueSkin && (
+          <div className="mb-8 flex justify-center">
+            <Link
+              href={continueSkin.href}
+              onClick={() => rememberSkin(continueSkin.id)}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/10 border border-white/20 text-sm text-white/90 hover:bg-white/15 transition"
+            >
+              Continue with {continueSkin.emoji} {continueSkin.title}
+            </Link>
+          </div>
+        )}
+
+        <div className="grid md:grid-cols-2 gap-5 md:gap-6">
+          {SKINS.map((skin) => (
+            <Link
+              key={skin.id}
+              href={skin.href}
+              onClick={() => rememberSkin(skin.id)}
+              className={`group block rounded-3xl border border-white/15 bg-gradient-to-br ${skin.accent} backdrop-blur-sm p-6 md:p-8 transition-all duration-300 ${skin.border} hover:scale-[1.02] hover:shadow-2xl hover:shadow-black/30`}
+            >
+              <div className="flex items-start justify-between mb-5">
+                <span className="text-5xl">{skin.emoji}</span>
+                <span className="text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full bg-white/10 text-white/70 border border-white/10">
+                  {skin.badge}
+                </span>
+              </div>
+              <h2 className="text-2xl font-semibold text-white mb-1">{skin.title}</h2>
+              <p className="text-sm text-orange-300/90 font-mono mb-4">{skin.subtitle}</p>
+              <p className="text-sm text-white/65 leading-relaxed mb-6">{skin.description}</p>
+              <span className="inline-flex items-center gap-2 text-sm font-medium text-white group-hover:gap-3 transition-all">
+                Play {skin.title}
+                <span aria-hidden>→</span>
+              </span>
+            </Link>
+          ))}
+        </div>
+
+        <p className="text-center text-xs text-white/35 mt-12 font-mono tracking-widest">
+          MADE WITH GROK · SWITCH SKINS ANYTIME IN-GAME
+        </p>
+      </main>
+    </div>
+  );
 }

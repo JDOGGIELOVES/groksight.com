@@ -14,8 +14,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "GrokSight Animal Match | groksight.com",
-  description: "Match cute farm animals with Grok! Hear real animal sounds, build your Animal Streak, and explore the sunny farmyard.",
+  title: "GrokSight | groksight.com",
+  description: "GrokSight memory games with two skins — Cosmic Memory (SpaceX deep space) and Animal Match (sunny farmyard). Pick your vibe and play with Grok.",
   icons: {
     icon: "/favicon.ico",
   },
@@ -28,7 +28,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-[#87CEEB] text-[#2D3436]">
+      <body className="min-h-full flex flex-col bg-[#0a0f1e] text-[#e0e7ff]">
         <Providers>
           {children}
         </Providers>
