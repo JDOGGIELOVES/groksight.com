@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#87CEEB">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="description" content="GrokSight Animal Match — A cute farm memory game. Match animal pairs, hear real sounds, build your Animal Streak. Play free at groksight.com.">
+  <meta name="author" content="GrokSight">
+  <link rel="canonical" href="https://groksight.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://groksight.com/">
+  <meta property="og:title" content="GrokSight Animal Match">
+  <meta property="og:description" content="Match cute farm animals with Grok! Hear real animal sounds on every flip. Family-friendly fun.">
+  <meta property="og:site_name" content="GrokSight">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="GrokSight Animal Match">
+  <meta name="twitter:description" content="Match farm animals, hear their sounds, build your Animal Streak. Play at groksight.com">
+  <title>GrokSight Animal Match — Farm Memory Game | groksight.com</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="farm-bg" aria-hidden="true">
+    <div class="farm-sky"></div>
+    <div class="farm-cloud farm-cloud-1"></div>
+    <div class="farm-cloud farm-cloud-2"></div>
+    <div class="farm-cloud farm-cloud-3"></div>
+    <div class="farm-sun"></div>
+    <div class="farm-hills"></div>
+    <div class="farm-barn">
+      <div class="barn-roof"></div>
+      <div class="barn-body">
+        <div class="barn-door"></div>
+        <div class="barn-window"></div>
+      </div>
+    </div>
+    <div class="farm-fence"></div>
+    <div class="farm-grass"></div>
+  </div>
+
+  <nav class="top-bar">
+    <div class="top-bar-brand">
+      <span class="brand-icon">🌾</span>
+      <span class="brand-text">GrokSight</span>
+    </div>
+    <button id="settings-btn" class="btn-icon" aria-label="Settings">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path fill="currentColor" d="M12 8a4 4 0 100 8 4 4 0 000-8zm9.4 4a7.97 7.97 0 01-.1 1l2 1.5-2 3.5-2.3-1a8.1 8.1 0 01-1.7 1l-.3 2.5H9.3l-.3-2.5a8.1 8.1 0 01-1.7-1l-2.3 1-2-3.5 2-1.5a7.97 7.97 0 010-2l-2-1.5 2-3.5 2.3 1a8.1 8.1 0 011.7-1l.3-2.5h5.4l.3 2.5a8.1 8.1 0 011.7 1l2.3-1 2 3.5-2 1.5c.07.33.1.66.1 1z"/>
+      </svg>
+    </button>
+  </nav>
+
+  <div id="settings-panel" class="settings-panel hidden" role="dialog" aria-label="Settings">
+    <div class="settings-card">
+      <h3>⚙️ Farm Settings</h3>
+      <label class="toggle-row toggle-row-music" id="music-toggle-row">
+        <span class="toggle-label-wrap">
+          <span class="toggle-title">Farm House Radio</span>
+          <span id="music-status" class="music-status music-on" aria-live="polite">● ON</span>
+        </span>
+        <input type="checkbox" id="sound-toggle" checked>
+        <span class="toggle-slider"></span>
+      </label>
+      <p class="settings-hint settings-hint-audio">Animal sounds play when you flip two cards</p>
+      <label class="toggle-row">
+        <span>Grok Voice Lines</span>
+        <input type="checkbox" id="voice-toggle" checked>
+        <span class="toggle-slider"></span>
+      </label>
+      <div class="slider-row">
+        <label for="volume-slider">Music &amp; SFX Volume</label>
+        <div class="slider-wrap">
+          <input type="range" id="volume-slider" min="0" max="100" value="50">
+          <span id="volume-label" class="volume-label">50%</span>
+        </div>
+      </div>
+      <div class="settings-divider"></div>
+      <button id="reset-progress" class="btn-danger">Reset Progress</button>
+      <p class="settings-hint">Clears streaks, animals met &amp; leaderboard. Settings kept.</p>
+      <button id="close-settings" class="btn-secondary">Close</button>
+    </div>
+  </div>
+
+  <section id="title-screen" class="screen active">
+    <div class="title-content">
+      <div class="grok-host" aria-hidden="true">
+        <div class="grok-host-avatar">🤖</div>
+        <div class="grok-host-hat">👨‍🌾</div>
+        <div class="grok-host-bubble">Howdy, farmer!</div>
+      </div>
+
+      <h1 class="game-title">
+        <span class="title-grok">Grok</span><span class="title-sight">Sight</span>
+        <span class="title-animal">Animal Match</span>
+      </h1>
+      <p class="tagline">Match the Animals with Grok</p>
+
+      <div id="title-streak" class="streak-banner">
+        <span class="streak-flame">🔥</span>
+        <span id="title-streak-count">0</span>-day Farm Streak
+      </div>
+
+      <div id="title-animals-barn" class="animals-barn compact-panel" aria-label="Animals you've met"></div>
+
+      <div class="title-leaderboard">
+        <h4 class="section-label">🏆 Top Farmers</h4>
+        <div id="title-leaderboard-list" class="leaderboard-list"></div>
+      </div>
+
+      <button id="play-btn" class="btn-primary">Visit the Farmyard</button>
+    </div>
+  </section>
+
+  <section id="game-screen" class="screen">
+    <header class="game-header">
+      <div class="header-left">
+        <div class="grok-mini-host" aria-hidden="true">
+          <span class="grok-mini-avatar">🤖👨‍🌾</span>
+        </div>
+        <div class="header-info">
+          <h2 class="game-header-title">GrokSight</h2>
+          <span id="level-badge" class="level-badge level-beginner">🌱 Barnyard Beginner</span>
+          <div id="animal-streak" class="animal-streak" title="Consecutive matches without a miss">
+            <span class="streak-icon">🐾</span>
+            Animal Streak <span id="animal-streak-count">0</span>
+          </div>
+        </div>
+      </div>
+      <div class="game-stats">
+        <div class="stat">
+          <span class="stat-label">Score</span>
+          <span id="score-count" class="stat-value">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Moves</span>
+          <span id="moves-count" class="stat-value">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Pairs</span>
+          <span id="pairs-count" class="stat-value">0 / 8</span>
+        </div>
+        <div class="stat stat-multiplier">
+          <span class="stat-label">Boost</span>
+          <span id="multiplier-display" class="stat-value">1.0×</span>
+        </div>
+      </div>
+    </header>
+
+    <div id="streak-meter" class="streak-meter" role="meter" aria-label="Animal streak level" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
+      <span class="streak-meter-label">Streak</span>
+      <div class="streak-meter-track">
+        <div id="streak-fill" class="streak-meter-fill"></div>
+      </div>
+      <span id="streak-emoji" class="streak-meter-emoji">🐣</span>
+    </div>
+
+    <div class="game-layout">
+      <aside id="side-animals-barn" class="animals-barn side-panel" aria-label="Animals met this session"></aside>
+      <div class="board-wrap">
+        <div id="particle-layer" class="particle-layer"></div>
+        <div id="game-board" class="game-board" role="grid" aria-label="Animal memory card grid"></div>
+      </div>
+    </div>
+
+    <footer class="game-footer">
+      <button id="restart-btn" class="btn-secondary">New Game</button>
+      <button id="menu-btn" class="btn-secondary">Main Menu</button>
+    </footer>
+
+    <div id="win-overlay" class="win-overlay hidden">
+      <div class="win-card">
+        <div id="high-score-badge" class="high-score-badge hidden">New High Score!</div>
+        <div id="win-rank-badge" class="win-rank-badge rank-good">
+          <span id="win-rank-emoji" class="win-rank-emoji">🐄</span>
+          <span id="win-rank-tier" class="win-rank-tier">NICE</span>
+        </div>
+        <h3 id="win-title">Farm Victory!</h3>
+        <p id="win-rank-desc" class="win-rank-desc">The animals are celebrating!</p>
+
+        <div id="win-animals-barn" class="animals-barn win-animals-barn"></div>
+
+        <div class="win-stats-grid">
+          <div class="win-stat">
+            <span class="win-stat-label">Moves</span>
+            <span id="final-moves" class="win-stat-value">0</span>
+          </div>
+          <div class="win-stat">
+            <span class="win-stat-label">Score</span>
+            <span id="final-score" class="win-stat-value">0</span>
+          </div>
+          <div class="win-stat">
+            <span class="win-stat-label">Animal Streak</span>
+            <span id="final-animal-streak" class="win-stat-value">0</span>
+          </div>
+          <div class="win-stat">
+            <span class="win-stat-label">Daily Bonus</span>
+            <span id="final-daily-bonus" class="win-stat-value">+0</span>
+          </div>
+        </div>
+        <p id="final-multiplier" class="win-detail">0 fast matches</p>
+
+        <div class="win-leaderboard">
+          <h4 class="section-label">🏆 Leaderboard</h4>
+          <div id="win-leaderboard-list" class="leaderboard-list compact-lb"></div>
+        </div>
+
+        <div class="win-actions">
+          <button id="share-btn" class="btn-secondary btn-share">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 1012.5 6a2.99 2.99 0 00.05.51L5.5 10.62A3 3 0 105.5 14a2.99 2.99 0 00-.05-.51l7.05 4.11c.47.43 1.12.7 1.95.7a3 3 0 100-6z"/></svg>
+            Share Score
+          </button>
+          <button id="play-again-btn" class="btn-primary">Play Again</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-credit">
+    Made with <a href="https://groksight.com" target="_blank" rel="noopener noreferrer">Grok</a>
+    · <a href="https://groksight.com" target="_blank" rel="noopener noreferrer">groksight.com</a>
+  </footer>
+
+  <script src="js/animals.js"></script>
+  <script src="js/animal-audio.js"></script>
+  <script src="js/farm-celebration.js"></script>
+  <script src="js/leaderboard.js"></script>
+  <script src="js/difficulty.js"></script>
+  <script src="js/performance.js"></script>
+  <script src="js/particles.js"></script>
+  <script src="js/confetti.js"></script>
+  <script src="js/grok-voice.js"></script>
+  <script src="js/share-card.js"></script>
+  <script src="js/tutorial.js"></script>
+  <script src="js/settings.js"></script>
+  <script src="js/progress.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

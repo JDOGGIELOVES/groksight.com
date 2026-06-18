@@ -1,0 +1,49 @@
+/**
+ * GrokSight Animal Match — Farm animal deck
+ */
+
+const ANIMALS = [
+  { id: 'cow', name: 'Cow', emoji: '🐄', color: '#8B7355' },
+  { id: 'dog', name: 'Dog', emoji: '🐕', color: '#C68642' },
+  { id: 'cat', name: 'Cat', emoji: '🐈', color: '#FF9F43' },
+  { id: 'frog', name: 'Frog', emoji: '🐸', color: '#6BCB77' },
+  { id: 'pig', name: 'Pig', emoji: '🐷', color: '#FFB3C6' },
+  { id: 'chicken', name: 'Chicken', emoji: '🐔', color: '#FFE066' },
+  { id: 'sheep', name: 'Sheep', emoji: '🐑', color: '#F5F5F5' },
+  { id: 'horse', name: 'Horse', emoji: '🐴', color: '#A0522D' },
+  { id: 'duck', name: 'Duck', emoji: '🦆', color: '#FFD93D' },
+  { id: 'goat', name: 'Goat', emoji: '🐐', color: '#E8E8E8' },
+  { id: 'turkey', name: 'Turkey', emoji: '🦃', color: '#8B4513' },
+  { id: 'rabbit', name: 'Rabbit', emoji: '🐰', color: '#FFCCD5' },
+  { id: 'rooster', name: 'Rooster', emoji: '🐓', color: '#E74C3C' },
+  { id: 'donkey', name: 'Donkey', emoji: '🫏', color: '#9E9E9E' },
+  { id: 'mouse', name: 'Mouse', emoji: '🐭', color: '#BDBDBD' },
+  { id: 'owl', name: 'Owl', emoji: '🦉', color: '#8D6E63' },
+  { id: 'bee', name: 'Bee', emoji: '🐝', color: '#FFC107' },
+  { id: 'llama', name: 'Llama', emoji: '🦙', color: '#F5E6D3' },
+];
+
+function getAnimalSVG(animal) {
+  const c = animal.color;
+  const svgs = {
+    cow: `<svg viewBox="0 0 64 64" class="animal-art"><ellipse cx="32" cy="38" rx="22" ry="18" fill="${c}"/><ellipse cx="32" cy="22" rx="14" ry="12" fill="${c}"/><circle cx="26" cy="20" r="3" fill="#333"/><circle cx="38" cy="20" r="3" fill="#333"/><ellipse cx="32" cy="26" rx="5" ry="4" fill="#FFB3C6"/><circle cx="20" cy="14" r="5" fill="${c}"/><circle cx="44" cy="14" r="5" fill="${c}"/><rect x="18" y="50" width="6" height="10" rx="2" fill="${c}"/><rect x="40" y="50" width="6" height="10" rx="2" fill="${c}"/></svg>`,
+    dog: `<svg viewBox="0 0 64 64" class="animal-art"><ellipse cx="32" cy="36" rx="18" ry="16" fill="${c}"/><ellipse cx="32" cy="22" rx="13" ry="11" fill="${c}"/><circle cx="27" cy="20" r="2.5" fill="#333"/><circle cx="37" cy="20" r="2.5" fill="#333"/><ellipse cx="32" cy="26" rx="4" ry="3" fill="#333"/><ellipse cx="20" cy="24" rx="6" ry="10" fill="${c}"/><ellipse cx="44" cy="24" rx="6" ry="10" fill="${c}"/><path d="M26 48 L30 56 M34 48 L38 56" stroke="${c}" stroke-width="4" stroke-linecap="round"/></svg>`,
+    cat: `<svg viewBox="0 0 64 64" class="animal-art"><ellipse cx="32" cy="38" rx="16" ry="14" fill="${c}"/><circle cx="32" cy="24" r="12" fill="${c}"/><polygon points="22,14 18,4 28,12" fill="${c}"/><polygon points="42,14 46,4 36,12" fill="${c}"/><circle cx="27" cy="22" r="2" fill="#333"/><circle cx="37" cy="22" r="2" fill="#333"/><path d="M30 28 Q32 30 34 28" stroke="#333" stroke-width="1.5" fill="none"/></svg>`,
+    frog: `<svg viewBox="0 0 64 64" class="animal-art"><ellipse cx="32" cy="38" rx="20" ry="16" fill="${c}"/><circle cx="22" cy="22" r="10" fill="${c}"/><circle cx="42" cy="22" r="10" fill="${c}"/><circle cx="22" cy="20" r="5" fill="#fff"/><circle cx="42" cy="20" r="5" fill="#fff"/><circle cx="22" cy="20" r="2.5" fill="#333"/><circle cx="42" cy="20" r="2.5" fill="#333"/><path d="M28 32 Q32 36 36 32" stroke="#2d6a4f" stroke-width="2" fill="none"/></svg>`,
+    pig: `<svg viewBox="0 0 64 64" class="animal-art"><ellipse cx="32" cy="36" rx="20" ry="18" fill="${c}"/><circle cx="32" cy="22" r="13" fill="${c}"/><circle cx="27" cy="20" r="2" fill="#333"/><circle cx="37" cy="20" r="2" fill="#333"/><ellipse cx="32" cy="26" rx="7" ry="5" fill="#FF8FAB"/><circle cx="30" cy="26" r="1.5" fill="#333"/><circle cx="34" cy="26" r="1.5" fill="#333"/><ellipse cx="18" cy="28" rx="4" ry="6" fill="${c}"/><ellipse cx="46" cy="28" rx="4" ry="6" fill="${c}"/></svg>`,
+    chicken: `<svg viewBox="0 0 64 64" class="animal-art"><ellipse cx="32" cy="38" rx="16" ry="14" fill="${c}"/><circle cx="32" cy="24" r="11" fill="${c}"/><circle cx="29" cy="22" r="2" fill="#333"/><path d="M36 24 L42 20 L38 26 Z" fill="#E74C3C"/><polygon points="28,12 32,4 36,12" fill="#E74C3C"/><path d="M28 48 L32 56 M34 48 L38 56" stroke="#E67E22" stroke-width="3" stroke-linecap="round"/></svg>`,
+    sheep: `<svg viewBox="0 0 64 64" class="animal-art"><circle cx="32" cy="30" r="18" fill="${c}" stroke="#ddd" stroke-width="2"/><circle cx="20" cy="24" r="8" fill="#fff"/><circle cx="44" cy="24" r="8" fill="#fff"/><circle cx="32" cy="18" r="8" fill="#fff"/><circle cx="26" cy="32" r="7" fill="#fff"/><circle cx="38" cy="32" r="7" fill="#fff"/><circle cx="28" cy="20" r="2" fill="#333"/><circle cx="36" cy="20" r="2" fill="#333"/><rect x="22" y="44" width="5" height="8" rx="1" fill="#333"/><rect x="37" y="44" width="5" height="8" rx="1" fill="#333"/></svg>`,
+    horse: `<svg viewBox="0 0 64 64" class="animal-art"><ellipse cx="34" cy="38" rx="18" ry="14" fill="${c}"/><ellipse cx="38" cy="20" rx="12" ry="10" fill="${c}"/><circle cx="34" cy="18" r="2" fill="#333"/><path d="M42 22 L48 18" stroke="#333" stroke-width="2"/><path d="M22 16 L18 6 L26 14" fill="${c}"/><rect x="24" y="48" width="4" height="12" fill="${c}"/><rect x="38" y="48" width="4" height="12" fill="${c}"/></svg>`,
+    duck: `<svg viewBox="0 0 64 64" class="animal-art"><ellipse cx="32" cy="38" rx="18" ry="14" fill="${c}"/><circle cx="32" cy="22" r="11" fill="${c}"/><circle cx="28" cy="20" r="2" fill="#333"/><path d="M36 22 L44 20 L40 24 Z" fill="#E67E22"/><ellipse cx="32" cy="48" rx="8" ry="3" fill="#E67E22"/></svg>`,
+    goat: `<svg viewBox="0 0 64 64" class="animal-art"><ellipse cx="32" cy="38" rx="16" ry="14" fill="${c}"/><ellipse cx="32" cy="22" rx="11" ry="10" fill="${c}"/><path d="M20 18 Q14 8 22 14" stroke="${c}" stroke-width="3" fill="none"/><path d="M44 18 Q50 8 42 14" stroke="${c}" stroke-width="3" fill="none"/><circle cx="28" cy="20" r="2" fill="#333"/><circle cx="36" cy="20" r="2" fill="#333"/><rect x="24" y="48" width="4" height="10" fill="#333"/><rect x="36" y="48" width="4" height="10" fill="#333"/></svg>`,
+    turkey: `<svg viewBox="0 0 64 64" class="animal-art"><ellipse cx="32" cy="40" rx="18" ry="14" fill="${c}"/><circle cx="32" cy="24" r="12" fill="${c}"/><circle cx="28" cy="22" r="2" fill="#333"/><path d="M32 12 Q28 6 32 2 Q36 6 32 12" fill="#E74C3C"/><ellipse cx="32" cy="16" rx="8" ry="4" fill="#E74C3C"/><path d="M26 48 L30 56 M34 48 L38 56" stroke="#E67E22" stroke-width="3" stroke-linecap="round"/></svg>`,
+    rabbit: `<svg viewBox="0 0 64 64" class="animal-art"><ellipse cx="32" cy="40" rx="14" ry="12" fill="${c}"/><circle cx="32" cy="28" r="10" fill="${c}"/><ellipse cx="24" cy="14" rx="4" ry="12" fill="${c}"/><ellipse cx="40" cy="14" rx="4" ry="12" fill="${c}"/><circle cx="28" cy="26" r="2" fill="#333"/><circle cx="36" cy="26" r="2" fill="#333"/><ellipse cx="32" cy="30" rx="3" ry="2" fill="#FFB3C6"/></svg>`,
+    rooster: `<svg viewBox="0 0 64 64" class="animal-art"><ellipse cx="32" cy="38" rx="14" ry="12" fill="${c}"/><circle cx="32" cy="24" r="10" fill="${c}"/><polygon points="28,10 32,2 36,10" fill="#E74C3C"/><circle cx="29" cy="22" r="2" fill="#333"/><path d="M36 22 L42 18" stroke="#E67E22" stroke-width="2"/><path d="M28 48 L32 56 M34 48 L38 56" stroke="#E67E22" stroke-width="3" stroke-linecap="round"/></svg>`,
+    donkey: `<svg viewBox="0 0 64 64" class="animal-art"><ellipse cx="32" cy="38" rx="18" ry="14" fill="${c}"/><ellipse cx="32" cy="22" rx="12" ry="10" fill="${c}"/><ellipse cx="22" cy="18" rx="5" ry="8" fill="${c}"/><ellipse cx="42" cy="18" rx="5" ry="8" fill="${c}"/><circle cx="28" cy="20" r="2" fill="#333"/><circle cx="36" cy="20" r="2" fill="#333"/><rect x="24" y="48" width="4" height="10" fill="#333"/><rect x="36" y="48" width="4" height="10" fill="#333"/></svg>`,
+    mouse: `<svg viewBox="0 0 64 64" class="animal-art"><ellipse cx="32" cy="38" rx="14" ry="12" fill="${c}"/><circle cx="32" cy="26" r="10" fill="${c}"/><circle cx="22" cy="18" r="6" fill="${c}"/><circle cx="42" cy="18" r="6" fill="${c}"/><circle cx="28" cy="24" r="2" fill="#333"/><circle cx="36" cy="24" r="2" fill="#333"/><path d="M32 28 L32 32" stroke="#FFB3C6" stroke-width="2"/><circle cx="32" cy="44" r="8" fill="${c}" opacity="0.5"/></svg>`,
+    owl: `<svg viewBox="0 0 64 64" class="animal-art"><ellipse cx="32" cy="36" rx="16" ry="18" fill="${c}"/><circle cx="32" cy="24" r="14" fill="${c}"/><circle cx="26" cy="22" r="6" fill="#fff"/><circle cx="38" cy="22" r="6" fill="#fff"/><circle cx="26" cy="22" r="3" fill="#333"/><circle cx="38" cy="22" r="3" fill="#333"/><path d="M32 28 L32 32" stroke="#E67E22" stroke-width="2"/><polygon points="28,8 32,2 36,8" fill="${c}"/></svg>`,
+    bee: `<svg viewBox="0 0 64 64" class="animal-art"><ellipse cx="32" cy="32" rx="14" ry="10" fill="${c}"/><rect x="20" y="28" width="24" height="4" fill="#333"/><rect x="20" y="36" width="24" height="4" fill="#333"/><circle cx="32" cy="20" r="8" fill="${c}"/><circle cx="28" cy="18" r="2" fill="#333"/><circle cx="36" cy="18" r="2" fill="#333"/><ellipse cx="18" cy="28" rx="10" ry="6" fill="rgba(200,220,255,0.5)" transform="rotate(-20 18 28)"/><ellipse cx="46" cy="28" rx="10" ry="6" fill="rgba(200,220,255,0.5)" transform="rotate(20 46 28)"/></svg>`,
+    llama: `<svg viewBox="0 0 64 64" class="animal-art"><ellipse cx="32" cy="38" rx="14" ry="16" fill="${c}"/><ellipse cx="32" cy="20" rx="10" ry="12" fill="${c}"/><ellipse cx="26" cy="10" rx="3" ry="8" fill="${c}"/><ellipse cx="38" cy="10" rx="3" ry="8" fill="${c}"/><circle cx="28" cy="18" r="2" fill="#333"/><circle cx="36" cy="18" r="2" fill="#333"/><rect x="24" y="50" width="4" height="8" fill="${c}"/><rect x="36" y="50" width="4" height="8" fill="${c}"/></svg>`,
+  };
+  return svgs[animal.id] || `<span class="animal-emoji-fallback">${animal.emoji}</span>`;
+}
