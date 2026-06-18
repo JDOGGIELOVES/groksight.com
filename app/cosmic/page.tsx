@@ -503,7 +503,7 @@ export default function GrokSightMemory() {
             )}
 
             <Link
-              href="/game/farm/"
+              href="/game/farm"
               onClick={() => localStorage.setItem('gs-preferred-skin', 'farm')}
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-500/10 border border-green-400/30 text-xs text-green-300 hover:bg-green-500/20 transition"
               title="Switch to Farm skin"

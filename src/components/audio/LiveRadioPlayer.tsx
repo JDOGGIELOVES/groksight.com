@@ -3,8 +3,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { Play, Square } from 'lucide-react';
 
-const HOUSE_ATTACK_STREAM =
-  'https://radio.garden/api/ara/content/listen/8h6Ep8KU/channel.mp3';
+const HOUSE_ATTACK_STREAM = '/api/radio/house-attack';
 
 interface Props {
   isPlaying?: boolean;
@@ -24,7 +23,7 @@ export function LiveRadioPlayer({ isPlaying: externalPlaying, onToggle }: Props)
     const audio = audioRef.current;
     if (audio) {
       audio.pause();
-      audio.src = '';
+      audio.removeAttribute('src');
       audio.load();
     }
     audioRef.current = null;
@@ -37,7 +36,6 @@ export function LiveRadioPlayer({ isPlaying: externalPlaying, onToggle }: Props)
     setLoading(true);
 
     const audio = new Audio(HOUSE_ATTACK_STREAM);
-    audio.crossOrigin = 'anonymous';
     audioRef.current = audio;
 
     const onPlaying = () => {
@@ -56,9 +54,14 @@ export function LiveRadioPlayer({ isPlaying: externalPlaying, onToggle }: Props)
 
     try {
       await audio.play();
-    } catch {
+    } catch (err) {
       setLoading(false);
-      setError('Playback blocked — tap PLAY again.');
+      const blocked = err instanceof DOMException && err.name === 'NotAllowedError';
+      setError(
+        blocked
+          ? 'Tap PLAY again to start audio in your browser.'
+          : 'Could not start playback. Try again.'
+      );
       stop();
     }
   }, [isControlled, stop]);

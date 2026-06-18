@@ -18,7 +18,7 @@ const SKINS = [
   },
   {
     id: "farm",
-    href: "/game/farm/",
+    href: "/game/farm",
     emoji: "🐄",
     title: "Animal Match",
     subtitle: "Sunny Farmyard",

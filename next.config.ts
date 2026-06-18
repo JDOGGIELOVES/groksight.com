@@ -5,18 +5,13 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/game",
-        destination: "/game/farm/",
+        destination: "/game/farm",
         permanent: false,
       },
       {
         source: "/farm",
-        destination: "/game/farm/",
+        destination: "/game/farm",
         permanent: false,
-      },
-      {
-        source: "/game/farm",
-        destination: "/game/farm/",
-        permanent: true,
       },
     ];
   },
