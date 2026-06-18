@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
         destination: "/game/farm/",
         permanent: false,
       },
+      {
+        source: "/game/farm",
+        destination: "/game/farm/",
+        permanent: true,
+      },
     ];
   },
 };
