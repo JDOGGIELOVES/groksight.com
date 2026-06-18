@@ -13,7 +13,7 @@ const Tutorial = (() => {
     },
     {
       title: 'Listen to the Animals',
-      body: 'When you flip two cards, the animals make their real sounds! Matches harmonize — mismatches overlap into funny chaos.',
+      body: 'Flip two cards to hear the animals! A match plays both sounds once in harmony. A mismatch loops both sounds until the cards flip back.',
       icon: '🔊',
     },
     {

@@ -44,8 +44,8 @@
       <span class="brand-text">GrokSight</span>
     </div>
     <div class="top-bar-actions">
-      <a href="/cosmic" class="btn-skin-switch btn-skin-cosmic" title="Switch to Cosmic skin">🚀 Cosmic</a>
-      <a href="/" class="btn-skin-switch btn-skin-hub" title="All skins">Skins</a>
+      <a href="https://www.groksight.com/cosmic" class="btn-skin-switch btn-skin-cosmic" title="Switch to Cosmic skin">🚀 Cosmic</a>
+      <a href="https://www.groksight.com/" class="btn-skin-switch btn-skin-hub" title="All skins">Skins</a>
       <button id="settings-btn" class="btn-icon" aria-label="Settings">
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
         <path fill="currentColor" d="M12 8a4 4 0 100 8 4 4 0 000-8zm9.4 4a7.97 7.97 0 01-.1 1l2 1.5-2 3.5-2.3-1a8.1 8.1 0 01-1.7 1l-.3 2.5H9.3l-.3-2.5a8.1 8.1 0 01-1.7-1l-2.3 1-2-3.5 2-1.5a7.97 7.97 0 010-2l-2-1.5 2-3.5 2.3 1a8.1 8.1 0 011.7-1l.3-2.5h5.4l.3 2.5a8.1 8.1 0 011.7 1l2.3-1 2 3.5-2 1.5c.07.33.1.66.1 1z"/>
@@ -65,14 +65,9 @@
         <input type="checkbox" id="sound-toggle" checked>
         <span class="toggle-slider"></span>
       </label>
-      <p class="settings-hint settings-hint-audio">Animal sounds play when you flip two cards</p>
-      <label class="toggle-row">
-        <span>Grok Voice Lines</span>
-        <input type="checkbox" id="voice-toggle" checked>
-        <span class="toggle-slider"></span>
-      </label>
+      <p class="settings-hint settings-hint-audio">Match = one harmony · Mismatch = looping animal sounds</p>
       <div class="slider-row">
-        <label for="volume-slider">Music &amp; SFX Volume</label>
+        <label for="volume-slider">Farm Radio Volume</label>
         <div class="slider-wrap">
           <input type="range" id="volume-slider" min="0" max="100" value="50">
           <span id="volume-label" class="volume-label">50%</span>
@@ -90,7 +85,6 @@
       <div class="grok-host" aria-hidden="true">
         <div class="grok-host-avatar">🤖</div>
         <div class="grok-host-hat">👨‍🌾</div>
-        <div class="grok-host-bubble">Howdy, farmer!</div>
       </div>
 
       <h1 class="game-title">
@@ -112,7 +106,7 @@
       </div>
 
       <button id="play-btn" class="btn-primary">Visit the Farmyard</button>
-      <p class="skin-hint"><a href="/cosmic">🚀 Prefer deep space?</a> · <a href="/">All skins</a></p>
+      <p class="skin-hint"><a href="https://www.groksight.com/cosmic">🚀 Prefer deep space?</a> · <a href="https://www.groksight.com/">All skins</a></p>
     </div>
   </section>
 
@@ -225,14 +219,6 @@
     · <a href="https://groksight.com" target="_blank" rel="noopener noreferrer">groksight.com</a>
   </footer>
 
-  <script>
-    document.querySelectorAll('a[href="/cosmic"]').forEach((a) => {
-      a.addEventListener('click', () => localStorage.setItem('gs-preferred-skin', 'farm'));
-    });
-    document.getElementById('play-btn')?.addEventListener('click', () => {
-      localStorage.setItem('gs-preferred-skin', 'farm');
-    });
-  </script>
   <script src="js/animals.js"></script>
   <script src="js/animal-audio.js"></script>
   <script src="js/farm-celebration.js"></script>
@@ -241,7 +227,6 @@
   <script src="js/performance.js"></script>
   <script src="js/particles.js"></script>
   <script src="js/confetti.js"></script>
-  <script src="js/grok-voice.js"></script>
   <script src="js/share-card.js"></script>
   <script src="js/tutorial.js"></script>
   <script src="js/settings.js"></script>

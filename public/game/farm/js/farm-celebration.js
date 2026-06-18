@@ -1,5 +1,5 @@
 /**
- * GrokSight Animal Match — Win celebration
+ * GrokSight Animal Match — Win celebration (no narration)
  */
 
 const FarmCelebration = (() => {
@@ -9,12 +9,6 @@ const FarmCelebration = (() => {
     if (!container) container = document.body;
     const overlay = document.createElement('div');
     overlay.className = 'farm-celebration';
-    overlay.innerHTML = `
-      <div class="celebration-grok">
-        <span class="grok-avatar">🤖👨‍🌾</span>
-        <p class="grok-cheer">Grok says: "Outstanding farming!"</p>
-      </div>
-    `;
 
     const count = Performance?.isLowEnd?.() ? 8 : 16;
     for (let i = 0; i < count; i++) {

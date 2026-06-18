@@ -69,7 +69,6 @@ const elements = {
   soundToggle: document.getElementById('sound-toggle'),
   musicStatus: document.getElementById('music-status'),
   musicToggleRow: document.getElementById('music-toggle-row'),
-  voiceToggle: document.getElementById('voice-toggle'),
   volumeSlider: document.getElementById('volume-slider'),
   volumeLabel: document.getElementById('volume-label'),
   resetProgressBtn: document.getElementById('reset-progress'),
@@ -241,11 +240,11 @@ function checkMatch() {
   const second = state.cards.find((c) => c.id === secondId);
   const isMatch = first.animalId === second.animalId;
 
-  AnimalAudio.playPair(first.animalId, second.animalId, isMatch);
-
   if (isMatch) {
+    AnimalAudio.playMatchPair(first.animalId, second.animalId);
     handleMatch(firstId, secondId, first);
   } else {
+    AnimalAudio.startMismatchLoop(first.animalId, second.animalId);
     handleMismatch(firstId, secondId);
   }
 }
@@ -270,10 +269,6 @@ function handleMatch(firstId, secondId, card) {
   if (state.animalStreak >= 3) {
     showMultiplierPop(`🐾 Streak ×${state.animalStreak}`);
   }
-  if (state.animalStreak === 5) {
-    GrokVoice.speak('match_streak');
-  }
-
   let pairScore = Math.round(BASE_PAIR_SCORE * state.multiplier);
   pairScore += Progress.getAnimalStreakBonus(state.animalStreak);
   state.score += pairScore;
@@ -284,7 +279,6 @@ function handleMatch(firstId, secondId, card) {
   state.matched.push(firstId, secondId);
   state.flipped = [];
 
-  AnimalAudio.playMatchChime();
   MatchParticles.burstFromCards(firstId, secondId, card.emoji);
 
   getCardElement(firstId)?.classList.add('matched');
@@ -300,10 +294,10 @@ function handleMatch(firstId, secondId, card) {
 function handleMismatch(firstId, secondId) {
   state.animalStreak = 0;
   updateAnimalStreakUI();
-  GrokVoice.speak('mismatch');
   setBoardLocked(true);
 
   setTimeout(() => {
+    AnimalAudio.stopMismatchLoop();
     flipCard(firstId, false);
     flipCard(secondId, false);
     state.flipped = [];
@@ -372,14 +366,6 @@ function showWin() {
   refreshLeaderboards();
   refreshTitleStreak();
 
-  if (state.moves === state.totalPairs) {
-    GrokVoice.speak('perfect');
-  } else if (isNewHigh) {
-    GrokVoice.speak('high_score');
-  } else {
-    GrokVoice.speak('win');
-  }
-
   FarmCelebration.launch();
   Confetti.burst(1.2);
 
@@ -419,6 +405,7 @@ function resetState() {
 
 async function startGame() {
   hideWin();
+  AnimalAudio.stopMismatchLoop();
   if (Progress.isSoundEnabled()) {
     await AnimalAudio.init();
   }
@@ -431,6 +418,7 @@ async function startGame() {
 
 function goToMenu() {
   hideWin();
+  AnimalAudio.stopMismatchLoop();
   refreshAnimalsBarn();
   refreshLeaderboards();
   refreshTitleStreak();
@@ -443,7 +431,6 @@ async function beginPlay() {
     updateMusicStatusUI();
     setTimeout(updateMusicStatusUI, 1600);
   }
-  GrokVoice.speak('welcome');
   Tutorial.show(startGame);
 }
 
@@ -497,7 +484,6 @@ function updateMusicStatusUI() {
 
 function openSettings() {
   elements.settingsPanel.classList.remove('hidden');
-  elements.voiceToggle.checked = GrokVoice.isEnabled();
   const vol = Settings.getVolume();
   elements.volumeSlider.value = Settings.volumeToSlider(vol);
   elements.volumeLabel.textContent = `${Settings.volumeToSlider(vol)}%`;
@@ -543,11 +529,6 @@ function initSettings() {
 
   elements.soundToggle.addEventListener('change', handleMusicToggle);
 
-  elements.voiceToggle.checked = GrokVoice.isEnabled();
-  elements.voiceToggle.addEventListener('change', () => {
-    GrokVoice.setEnabled(elements.voiceToggle.checked);
-  });
-
   const vol = Settings.getVolume();
   elements.volumeSlider.value = Settings.volumeToSlider(vol);
   elements.volumeLabel.textContent = `${Settings.volumeToSlider(vol)}%`;
@@ -575,7 +556,6 @@ elements.settingsPanel.addEventListener('click', (e) => {
 
 Performance.init();
 initSettings();
-GrokVoice.init();
 MatchParticles.init();
 Confetti.init();
 refreshAllUI();
