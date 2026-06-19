@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LiveRadioPlayer } from '@/components/audio/LiveRadioPlayer';
+import { playCardFlipSound } from '@/components/audio/cardFlipSound';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import { Connection, PublicKey, Transaction, SystemProgram, LAMPORTS_PER_SOL } from '@solana/web3.js';
@@ -17,13 +18,6 @@ interface Card {
   value: string;
   flipped: boolean;
   matched: boolean;
-}
-
-interface AudioLayer {
-  id: number;
-  oscillator: OscillatorNode;
-  gain: GainNode;
-  type: string;
 }
 
 interface WalletState {
@@ -47,15 +41,6 @@ const CARD_THEMES = [
   { value: 'NEBULA', label: 'Nebula', emoji: '☁️', color: '#f9a8d4' },
 ];
 
-const SOUND_LAYERS = [
-  { name: 'rocket-whoosh', freq: 80, waveform: 'sawtooth' },
-  { name: 'neural-hum', freq: 220, waveform: 'sine' },
-  { name: 'cosmic-drone', freq: 110, waveform: 'triangle' },
-  { name: 'grok-voice', freq: 440, waveform: 'sawtooth' },
-  { name: 'starship-rumble', freq: 60, waveform: 'square' },
-  { name: 'satellite-beep', freq: 880, waveform: 'sine' },
-];
-
 const DIFFICULTIES = {
   easy: { size: 4, cards: 8, label: '4x4 Deep Space' },
   medium: { size: 5, cards: 10, label: '5x5 Nebula' },
@@ -76,11 +61,6 @@ export default function GrokSightMemory() {
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
-
-  // Audio State
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const [audioLayers, setAudioLayers] = useState<AudioLayer[]>([]);
-  const [isMuted, setIsMuted] = useState(false);
 
   // Wallet State
   const [walletState, setWalletState] = useState<WalletState>({
@@ -151,93 +131,6 @@ export default function GrokSightMemory() {
     return () => clearTimeout(reconnectTimeout);
   }, [connected, reconnectAttempts, publicKey, walletState.connected]);
 
-  // Initialize Audio Context (lazy)
-  const getAudioContext = useCallback(() => {
-    if (!audioContextRef.current) {
-      audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
-    }
-    return audioContextRef.current;
-  }, []);
-
-  // Layered Audio System
-  const startNewLayer = useCallback((layerType: string) => {
-    if (isMuted) return;
-
-    const ctx = getAudioContext();
-    const layerConfig = SOUND_LAYERS.find(l => l.name === layerType) || SOUND_LAYERS[0];
-
-    const oscillator = ctx.createOscillator();
-    const gain = ctx.createGain();
-    const filter = ctx.createBiquadFilter();
-
-    oscillator.type = layerConfig.waveform as OscillatorType;
-    oscillator.frequency.value = layerConfig.freq + Math.random() * 40 - 20;
-
-    filter.type = 'lowpass';
-    filter.frequency.value = 1200;
-
-    // Cosmic envelope
-    gain.gain.value = 0;
-    const now = ctx.currentTime;
-
-    gain.gain.linearRampToValueAtTime(0.12 + audioLayers.length * 0.03, now + 0.8);
-    gain.gain.linearRampToValueAtTime(0.08, now + 3.5);
-
-    oscillator.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-
-    oscillator.start(now);
-
-    const newLayer: AudioLayer = {
-      id: Date.now(),
-      oscillator,
-      gain,
-      type: layerConfig.name,
-    };
-
-    setAudioLayers(prev => [...prev, newLayer]);
-
-    // Auto fade if too many layers
-    if (audioLayers.length > 5) {
-      setTimeout(() => fadeLayer(newLayer.id), 1200);
-    }
-  }, [audioLayers.length, isMuted, getAudioContext]);
-
-  const fadeLayer = useCallback((layerId: number) => {
-    setAudioLayers(prev => {
-      const layer = prev.find(l => l.id === layerId);
-      if (!layer) return prev;
-
-      const ctx = getAudioContext();
-      const now = ctx.currentTime;
-
-      try {
-        layer.gain.gain.linearRampToValueAtTime(0.001, now + 1.2);
-        setTimeout(() => {
-          try {
-            layer.oscillator.stop();
-          } catch {}
-        }, 1400);
-      } catch {}
-
-      return prev.filter(l => l.id !== layerId);
-    });
-  }, [getAudioContext]);
-
-  const clearAllLayers = useCallback(() => {
-    audioLayers.forEach(layer => {
-      try {
-        const ctx = getAudioContext();
-        layer.gain.gain.linearRampToValueAtTime(0.001, ctx.currentTime + 0.8);
-        setTimeout(() => {
-          try { layer.oscillator.stop(); } catch {}
-        }, 900);
-      } catch {}
-    });
-    setAudioLayers([]);
-  }, [audioLayers, getAudioContext]);
-
   // Generate Cards
   const generateCards = useCallback((size: number) => {
     const numPairs = size * size / 2;
@@ -269,20 +162,44 @@ export default function GrokSightMemory() {
     setMatches(0);
     setScore(0);
     setGameState('playing');
-    
-    clearAllLayers();
-    
-    toast.success(`Entering ${config.label}`, {
-      description: "Match cards. Build the soundscape. Claim the stars.",
-    });
-  }, [generateCards, clearAllLayers]);
 
-  // Card Flip Logic + Audio
+    toast.success(`Entering ${config.label}`, {
+      description: 'Match cosmic icons. Clear the board to claim your rewards.',
+    });
+  }, [generateCards]);
+
+  // Win Handler + Epic Rocket Animation
+  const handleWin = useCallback((finalMoves: number) => {
+    const baseScore = 1200 - (finalMoves * 25);
+    const bonus = Math.max(0, 600 - (moves * 8));
+    const totalScore = Math.max(420, baseScore + bonus + (streak * 40));
+
+    setScore(totalScore);
+    setGameState('won');
+
+    setShowRocketLaunch(true);
+    setTimeout(() => {
+      setShowRocketLaunch(false);
+      setConstellationProgress(p => Math.min(100, p + 18));
+
+      const reward = Math.floor(totalScore / 4) + (dailyProbes > 0 ? 120 : 80);
+      setWalletState(prev => ({ ...prev, bongaBalance: prev.bongaBalance + reward }));
+
+      toast.success(`PERFECT COSMIC ALIGNMENT! +${reward} $BONGA`, {
+        description: `Completed in ${finalMoves} moves. The stars remember you.`,
+        duration: 6000,
+      });
+    }, 2650);
+  }, [moves, streak, dailyProbes]);
+
+  // Card Flip Logic
   const flipCard = useCallback((cardId: number) => {
     if (isProcessing || flippedCards.length === 2) return;
 
     const card = cards.find(c => c.id === cardId);
     if (!card || card.flipped || card.matched) return;
+
+    playCardFlipSound();
 
     const newFlipped = [...flippedCards, cardId];
     const newCards = cards.map(c =>
@@ -312,12 +229,6 @@ export default function GrokSightMemory() {
           setMatches(m => m + 1);
           setScore(s => s + 120 - (moves * 2));
 
-          // Fade matching layer
-          if (audioLayers.length > 0) {
-            const randomLayer = audioLayers[Math.floor(Math.random() * audioLayers.length)];
-            fadeLayer(randomLayer.id);
-          }
-
           // Check win
           const totalMatches = (newCards.length / 2);
           if (matches + 1 === totalMatches) {
@@ -326,10 +237,6 @@ export default function GrokSightMemory() {
           setIsProcessing(false);
         }, 650);
       } else {
-        // MISMATCH → Add new sound layer + chaos
-        const randomLayerType = SOUND_LAYERS[Math.floor(Math.random() * SOUND_LAYERS.length)].name;
-        startNewLayer(randomLayerType);
-
         setTimeout(() => {
           const resetCards = newCards.map(c =>
             c.id === firstId || c.id === secondId ? { ...c, flipped: false } : c
@@ -340,36 +247,7 @@ export default function GrokSightMemory() {
         }, 850);
       }
     }
-  }, [flippedCards, cards, moves, matches, audioLayers, startNewLayer, fadeLayer, isProcessing]);
-
-  // Win Handler + Epic Rocket Animation
-  const handleWin = useCallback((finalMoves: number) => {
-    const baseScore = 1200 - (finalMoves * 25);
-    const bonus = Math.max(0, 600 - (moves * 8));
-    const totalScore = Math.max(420, baseScore + bonus + (streak * 40));
-
-    setScore(totalScore);
-    setGameState('won');
-
-    // Epic Rocket Launch
-    setShowRocketLaunch(true);
-    setTimeout(() => {
-      setShowRocketLaunch(false);
-      setConstellationProgress(p => Math.min(100, p + 18));
-      
-      // Reward
-      const reward = Math.floor(totalScore / 4) + (dailyProbes > 0 ? 120 : 80);
-      setWalletState(prev => ({ ...prev, bongaBalance: prev.bongaBalance + reward }));
-
-      toast.success(`PERFECT COSMIC ALIGNMENT! +${reward} $BONGA`, {
-        description: `Completed in ${finalMoves} moves. The stars remember you.`,
-        duration: 6000,
-      });
-
-      // Reset layers
-      clearAllLayers();
-    }, 2650);
-  }, [moves, streak, dailyProbes, clearAllLayers]);
+  }, [flippedCards, cards, moves, matches, isProcessing, handleWin]);
 
   // Claim Rewards (Solana Transaction)
   const claimRewards = useCallback(async () => {
@@ -442,19 +320,13 @@ export default function GrokSightMemory() {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'r' || e.key === 'R') {
         if (gameState === 'playing') {
-          // Restart
           setGameState('title');
-          clearAllLayers();
         }
-      }
-      if (e.key.toLowerCase() === 'm') {
-        setIsMuted(m => !m);
-        if (!isMuted) clearAllLayers();
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [gameState, isMuted, clearAllLayers]);
+  }, [gameState]);
 
   // Mock daily reset
   useEffect(() => {
@@ -550,13 +422,6 @@ export default function GrokSightMemory() {
               All Skins
             </Link>
 
-            <button
-              onClick={() => setIsMuted(!isMuted)}
-              className="p-2 rounded-full hover:bg-white/10 transition"
-              title={isMuted ? "Unmute cosmic layers" : "Mute audio layers"}
-            >
-              {isMuted ? '🔇' : '🔊'}
-            </button>
           </div>
         </div>
       </header>
@@ -576,8 +441,8 @@ export default function GrokSightMemory() {
 
             <div className="max-w-md mx-auto mb-10">
               <p className="text-lg text-white/70">
-                Match cosmic icons across deep space. Every mismatch builds a living soundscape.
-                Every perfect alignment launches a Starship.
+                Match cosmic icons across deep space. Find every pair to complete the board
+                and launch your Starship victory run.
               </p>
             </div>
 
@@ -592,6 +457,10 @@ export default function GrokSightMemory() {
                   <div className="text-xs text-white/40 font-mono mt-0.5">{config.size}×{config.size}</div>
                 </button>
               ))}
+            </div>
+
+            <div className="mb-8 max-w-md mx-auto">
+              <LiveRadioPlayer />
             </div>
 
             {/* Retention / Stats */}
@@ -682,10 +551,7 @@ export default function GrokSightMemory() {
             {/* Actions */}
             <div className="flex justify-center gap-3 mt-10">
               <button
-                onClick={() => {
-                  setGameState('title');
-                  clearAllLayers();
-                }}
+                onClick={() => setGameState('title')}
                 className="px-8 py-2.5 text-sm rounded-2xl border border-white/20 hover:bg-white/5"
               >
                 END RUN

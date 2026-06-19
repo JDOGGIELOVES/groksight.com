@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LiveRadioPlayer } from '@/components/audio/LiveRadioPlayer';
+import { playCardFlipSound } from '@/components/audio/cardFlipSound';
 import { SkinSwitcher } from '@/components/SkinSwitcher';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
@@ -16,13 +17,6 @@ interface Card {
   value: string;
   flipped: boolean;
   matched: boolean;
-}
-
-interface AudioLayer {
-  id: number;
-  oscillator: OscillatorNode;
-  gain: GainNode;
-  type: string;
 }
 
 interface WalletState {
@@ -44,15 +38,6 @@ const CARD_THEMES = [
   { value: 'FOSSIL', label: 'Fossil', color: '#d6d3d1' },
   { value: 'FERN', label: 'Jungle Fern', color: '#22c55e' },
   { value: 'VOLCANO', label: 'Volcano', color: '#ef4444' },
-];
-
-const SOUND_LAYERS = [
-  { name: 'trex-roar', freq: 52, waveform: 'sawtooth', filter: 180 },
-  { name: 'raptor-screech', freq: 680, waveform: 'sawtooth', filter: 1400 },
-  { name: 'jungle-calls', freq: 145, waveform: 'triangle', filter: 500 },
-  { name: 'volcanic-rumble', freq: 38, waveform: 'sawtooth', filter: 120 },
-  { name: 'fern-rustle', freq: 280, waveform: 'triangle', filter: 900 },
-  { name: 'fossil-echo', freq: 95, waveform: 'sine', filter: 400 },
 ];
 
 const DIFFICULTIES = {
@@ -97,10 +82,6 @@ export default function DinoMemory() {
   const [streak, setStreak] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const [audioLayers, setAudioLayers] = useState<AudioLayer[]>([]);
-  const [isMuted, setIsMuted] = useState(false);
-
   const [walletState, setWalletState] = useState<WalletState>({
     connected: false,
     address: '',
@@ -130,125 +111,6 @@ export default function DinoMemory() {
     localStorage.setItem('gs-preferred-skin', 'dino');
   }, []);
 
-  const getAudioContext = useCallback(() => {
-    if (!audioContextRef.current) {
-      audioContextRef.current = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    }
-    return audioContextRef.current;
-  }, []);
-
-  const playDinoChirp = useCallback(() => {
-    if (isMuted) return;
-    const ctx = getAudioContext();
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    const filter = ctx.createBiquadFilter();
-
-    o.type = 'triangle';
-    o.frequency.setValueAtTime(420 + Math.random() * 120, ctx.currentTime);
-    o.frequency.exponentialRampToValueAtTime(180, ctx.currentTime + 0.1);
-
-    filter.type = 'bandpass';
-    filter.frequency.value = 800;
-    filter.Q.value = 2;
-
-    g.gain.setValueAtTime(0.045, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
-
-    o.connect(filter);
-    filter.connect(g);
-    g.connect(ctx.destination);
-    o.start();
-    o.stop(ctx.currentTime + 0.12);
-  }, [isMuted, getAudioContext]);
-
-  const startNewLayer = useCallback((layerType: string) => {
-    if (isMuted) return;
-
-    const ctx = getAudioContext();
-    const layerConfig = SOUND_LAYERS.find((l) => l.name === layerType) || SOUND_LAYERS[0];
-
-    const oscillator = ctx.createOscillator();
-    const gain = ctx.createGain();
-    const filter = ctx.createBiquadFilter();
-
-    oscillator.type = layerConfig.waveform as OscillatorType;
-    oscillator.frequency.value = layerConfig.freq + Math.random() * 25 - 12;
-
-    filter.type = layerConfig.name === 'raptor-screech' ? 'bandpass' : 'lowpass';
-    filter.frequency.value = layerConfig.filter;
-    filter.Q.value = layerConfig.name === 'raptor-screech' ? 3 : 1.5;
-
-    gain.gain.value = 0;
-    const now = ctx.currentTime;
-    const targetGain = 0.055 + audioLayers.length * 0.018;
-    gain.gain.linearRampToValueAtTime(targetGain, now + 0.45);
-    gain.gain.linearRampToValueAtTime(targetGain * 0.75, now + 3);
-
-    if (layerConfig.name === 'trex-roar') {
-      oscillator.frequency.setValueAtTime(48, now);
-      oscillator.frequency.exponentialRampToValueAtTime(72, now + 0.8);
-      oscillator.frequency.exponentialRampToValueAtTime(40, now + 2.5);
-    } else if (layerConfig.name === 'volcanic-rumble') {
-      oscillator.frequency.setValueAtTime(35, now);
-      oscillator.frequency.linearRampToValueAtTime(55, now + 1.5);
-      oscillator.frequency.linearRampToValueAtTime(32, now + 4);
-    } else if (layerConfig.name === 'raptor-screech') {
-      oscillator.frequency.setValueAtTime(620, now);
-      oscillator.frequency.exponentialRampToValueAtTime(920, now + 0.15);
-      oscillator.frequency.exponentialRampToValueAtTime(480, now + 0.5);
-    }
-
-    oscillator.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    oscillator.start(now);
-
-    const newLayer: AudioLayer = {
-      id: Date.now() + Math.random(),
-      oscillator,
-      gain,
-      type: layerConfig.name,
-    };
-
-    setAudioLayers((prev) => [...prev, newLayer]);
-
-    if (audioLayers.length > 5) {
-      setTimeout(() => fadeLayer(newLayer.id), 1100);
-    }
-  }, [audioLayers.length, isMuted, getAudioContext]);
-
-  const fadeLayer = useCallback((layerId: number) => {
-    setAudioLayers((prev) => {
-      const layer = prev.find((l) => l.id === layerId);
-      if (!layer) return prev;
-
-      const ctx = getAudioContext();
-      const now = ctx.currentTime;
-      try {
-        layer.gain.gain.linearRampToValueAtTime(0.001, now + 1);
-        setTimeout(() => {
-          try { layer.oscillator.stop(); } catch { /* noop */ }
-        }, 1100);
-      } catch { /* noop */ }
-
-      return prev.filter((l) => l.id !== layerId);
-    });
-  }, [getAudioContext]);
-
-  const clearAllLayers = useCallback(() => {
-    audioLayers.forEach((layer) => {
-      try {
-        const ctx = getAudioContext();
-        layer.gain.gain.linearRampToValueAtTime(0.001, ctx.currentTime + 0.7);
-        setTimeout(() => {
-          try { layer.oscillator.stop(); } catch { /* noop */ }
-        }, 800);
-      } catch { /* noop */ }
-    });
-    setAudioLayers([]);
-  }, [audioLayers, getAudioContext]);
-
   const generateCards = useCallback((size: number) => {
     const numPairs = (size * size) / 2;
     const selectedThemes = [...CARD_THEMES].sort(() => Math.random() - 0.5).slice(0, numPairs);
@@ -275,12 +137,10 @@ export default function DinoMemory() {
     setMatches(0);
     setScore(0);
     setGameState('playing');
-    clearAllLayers();
-    playDinoChirp();
     toast.success(`Entering ${config.label}`, {
-      description: 'Match prehistoric icons. Every miss adds roars and jungle chaos.',
+      description: 'Match prehistoric icons. Clear the board to sync the era.',
     });
-  }, [generateCards, clearAllLayers, playDinoChirp]);
+  }, [generateCards]);
 
   const handleWin = useCallback((finalMoves: number) => {
     const baseScore = 1200 - finalMoves * 25;
@@ -300,9 +160,8 @@ export default function DinoMemory() {
         description: `Cleared in ${finalMoves} moves. The Mesozoic remembers you.`,
         duration: 6000,
       });
-      clearAllLayers();
     }, 2800);
-  }, [moves, streak, expeditionCredits, clearAllLayers]);
+  }, [moves, streak, expeditionCredits]);
 
   const flipCard = useCallback((cardId: number) => {
     if (isProcessing || flippedCards.length === 2) return;
@@ -310,7 +169,7 @@ export default function DinoMemory() {
     const card = cards.find((c) => c.id === cardId);
     if (!card || card.flipped || card.matched) return;
 
-    playDinoChirp();
+    playCardFlipSound();
 
     const newFlipped = [...flippedCards, cardId];
     const newCards = cards.map((c) => (c.id === cardId ? { ...c, flipped: true } : c));
@@ -337,11 +196,6 @@ export default function DinoMemory() {
           setMatches((m) => m + 1);
           setScore((s) => s + 120 - moves * 2);
 
-          if (audioLayers.length > 0) {
-            const randomLayer = audioLayers[Math.floor(Math.random() * audioLayers.length)];
-            fadeLayer(randomLayer.id);
-          }
-
           const totalMatches = newCards.length / 2;
           if (matches + 1 === totalMatches) {
             handleWin(moves + 1);
@@ -349,9 +203,6 @@ export default function DinoMemory() {
           setIsProcessing(false);
         }, 700);
       } else {
-        const randomLayerType = SOUND_LAYERS[Math.floor(Math.random() * SOUND_LAYERS.length)].name;
-        startNewLayer(randomLayerType);
-
         setTimeout(() => {
           const resetCards = newCards.map((c) =>
             c.id === firstId || c.id === secondId ? { ...c, flipped: false } : c
@@ -362,7 +213,7 @@ export default function DinoMemory() {
         }, 900);
       }
     }
-  }, [flippedCards, cards, moves, matches, audioLayers, startNewLayer, fadeLayer, isProcessing, handleWin, playDinoChirp]);
+  }, [flippedCards, cards, moves, matches, isProcessing, handleWin]);
 
   const claimRewards = useCallback(async () => {
     if (!connected || !publicKey) {
@@ -421,16 +272,11 @@ export default function DinoMemory() {
     const handleKey = (e: KeyboardEvent) => {
       if ((e.key === 'r' || e.key === 'R') && gameState === 'playing') {
         setGameState('title');
-        clearAllLayers();
-      }
-      if (e.key.toLowerCase() === 'm') {
-        setIsMuted((m) => !m);
-        if (!isMuted) clearAllLayers();
       }
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [gameState, isMuted, clearAllLayers]);
+  }, [gameState]);
 
   const currentConfig = DIFFICULTIES[difficulty];
   const progress = Math.floor((matches / currentConfig.cards) * 100);
@@ -520,9 +366,6 @@ export default function DinoMemory() {
               All Skins
             </Link>
 
-            <button onClick={() => setIsMuted(!isMuted)} className="p-2 rounded-full hover:bg-lime-600/20 transition" title={isMuted ? 'Unmute jungle layers' : 'Mute audio layers'}>
-              {isMuted ? '🔇' : '🔊'}
-            </button>
           </div>
         </div>
       </header>
@@ -550,8 +393,8 @@ export default function DinoMemory() {
             <p className="text-xl text-lime-200/90 mb-8 tracking-tight dino-sub-glow">Time-Travel with Grok Explorer</p>
 
             <p className="text-lg text-white/70 max-w-md mx-auto mb-10">
-              Match dinosaurs and jungle relics across lush prehistoric wilds. Every mismatch layers
-              T-Rex roars, raptor screeches, jungle calls, and volcanic rumbles.
+              Match dinosaurs and jungle relics across lush prehistoric wilds. Find every pair
+              to complete the board and sync the era.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center mb-12">
@@ -565,6 +408,10 @@ export default function DinoMemory() {
                   <div className="text-xs text-white/40 font-mono mt-0.5">{config.size}×{config.size}</div>
                 </button>
               ))}
+            </div>
+
+            <div className="mb-8 max-w-md mx-auto">
+              <LiveRadioPlayer />
             </div>
 
             <div className="mb-14">
@@ -647,12 +494,12 @@ export default function DinoMemory() {
 
               <div className="flex justify-between text-xs text-lime-300/60 mt-3 px-1 font-mono">
                 <div>MATCHES {matches} / {currentConfig.cards}</div>
-                <div>LAYERS {audioLayers.length} · {progress}% ERA SYNC</div>
+                <div>{progress}% ERA SYNC</div>
               </div>
             </div>
 
             <div className="flex justify-center gap-3 mt-10 flex-wrap">
-              <button onClick={() => { setGameState('title'); clearAllLayers(); }} className="px-8 py-2.5 text-sm rounded-2xl border border-lime-600/30 hover:bg-lime-700/15">
+              <button onClick={() => setGameState('title')} className="px-8 py-2.5 text-sm rounded-2xl border border-lime-600/30 hover:bg-lime-700/15">
                 EXIT CAMP
               </button>
               <button onClick={() => startGame(difficulty)} className="px-8 py-2.5 text-sm rounded-2xl border border-orange-400/30 hover:bg-orange-600/15">

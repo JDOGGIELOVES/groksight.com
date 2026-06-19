@@ -11,7 +11,7 @@ const SKINS = [
     title: "Cosmic Memory",
     subtitle: "SpaceX · Deep Space",
     description:
-      "Match cosmic icons across the void. Layered audio chaos, Truth Streaks, $BONGA rewards, and Starship launches.",
+      "Match cosmic icons across the void. House Attack Radio, Truth Streaks, $BONGA rewards, and Starship launches.",
     badge: "Original",
     accent: "from-orange-500/20 to-purple-600/20",
     border: "hover:border-orange-400/60",
@@ -23,7 +23,7 @@ const SKINS = [
     title: "Animal Match",
     subtitle: "Sunny Farmyard",
     description:
-      "Match cute farm animals with real sounds. Farm House Radio, Animal Streaks, and Grok the friendly farmer.",
+      "Match cute farm animals on the sunny barnyard. House Attack Radio, Animal Streaks, and Grok the friendly farmer.",
     badge: "Farm",
     accent: "from-green-400/25 to-sky-300/25",
     border: "hover:border-green-400/60",
@@ -35,7 +35,7 @@ const SKINS = [
     title: "Cyberpunk Neon",
     subtitle: "Rain · Synth · Neon City",
     description:
-      "Match holographic icons in a rainy megacity. Synth whooshes, digital beeps, cyber hums, and flying-car victories.",
+      "Match holographic icons in a rainy megacity. Neon visuals, flying-car victories, and Grok in the city.",
     badge: "Neon",
     accent: "from-fuchsia-500/25 via-purple-600/20 to-cyan-400/20",
     border: "hover:border-fuchsia-400/60",
@@ -47,7 +47,7 @@ const SKINS = [
     title: "Underwater Ocean",
     subtitle: "Reefs · Bubbles · Whales",
     description:
-      "Match sea creatures in calm coral reefs. Gentle bubbles, whale songs, wave layers, and dolphin victories with Grok Sub AI.",
+      "Match sea creatures in calm coral reefs. Underwater vibes, dolphin victories, and Grok Sub AI.",
     badge: "Ocean",
     accent: "from-teal-500/25 via-cyan-500/20 to-pink-400/15",
     border: "hover:border-teal-400/60",
@@ -59,7 +59,7 @@ const SKINS = [
     title: "Dino Prehistoric",
     subtitle: "Jungle · Volcanoes · Roars",
     description:
-      "Match dinosaurs across lush prehistoric jungles. T-Rex roars, raptor screeches, volcanic rumbles, and Grok the time-traveling explorer.",
+      "Match dinosaurs across lush prehistoric jungles. Volcanoes, fossils, and Grok the time-traveling explorer.",
     badge: "Dino",
     accent: "from-lime-600/25 via-amber-700/20 to-orange-500/20",
     border: "hover:border-lime-500/60",
@@ -71,7 +71,7 @@ const SKINS = [
     title: "Jungle Safari",
     subtitle: "Vines · Waterfalls · Wild",
     description:
-      "Match lions, elephants, gorillas, and jungle wildlife. Roars, bird calls, rustling leaves, waterfalls, and Grok the safari explorer.",
+      "Match lions, elephants, gorillas, and jungle wildlife. Waterfalls, vines, and Grok the safari explorer.",
     badge: "New Skin",
     accent: "from-emerald-600/25 via-green-700/20 to-amber-600/20",
     border: "hover:border-emerald-500/60",

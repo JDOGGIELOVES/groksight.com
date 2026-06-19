@@ -12,8 +12,8 @@ const Tutorial = (() => {
       icon: '🌾',
     },
     {
-      title: 'Listen to the Animals',
-      body: 'Flip two cards to hear the animals! A match plays both sounds once in harmony. A mismatch loops both sounds until the cards flip back.',
+      title: 'Music & Flips',
+      body: 'House Attack Radio plays in the background — toggle it in Settings. Each card flip has a quiet, satisfying click. No other sound effects.',
       icon: '🔊',
     },
     {
