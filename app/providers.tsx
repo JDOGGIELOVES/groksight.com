@@ -7,6 +7,7 @@ import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
 import { useMemo } from 'react';
 import { Toaster } from 'sonner';
 import '@solana/wallet-adapter-react-ui/styles.css';
+import { BackgroundMusicProvider } from '@/context/BackgroundMusicContext';
 import { GamificationProvider } from '@/context/GamificationContext';
 import { WALLET_ENDPOINT, WALLET_NETWORK } from '@/lib/wallet/config';
 
@@ -22,8 +23,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <WalletProvider wallets={wallets} autoConnect>
         <WalletModalProvider>
           <GamificationProvider>
-            {children}
-            <Toaster position="top-center" richColors closeButton />
+            <BackgroundMusicProvider>
+              {children}
+              <Toaster position="top-center" richColors closeButton />
+            </BackgroundMusicProvider>
           </GamificationProvider>
         </WalletModalProvider>
       </WalletProvider>

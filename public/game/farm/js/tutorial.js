@@ -13,7 +13,7 @@ const Tutorial = (() => {
     },
     {
       title: 'Music & Flips',
-      body: 'House Attack Radio plays in the background — toggle it in Settings. Each card flip has a quiet, satisfying click. No other sound effects.',
+      body: 'Your Trance Radio streams in the background — toggle it in Settings. Each card flip has a quiet, satisfying click. No other sound effects.',
       icon: '🔊',
     },
     {

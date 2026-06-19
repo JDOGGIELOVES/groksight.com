@@ -1,15 +1,31 @@
 /**
- * GrokSight Animal Match — House Attack Radio stream + quiet card flip only
+ * GrokSight Animal Match — Your Trance Radio stream + quiet card flip
  */
 
 const AnimalAudio = (() => {
-  const STREAM_URL = '/api/radio/house-attack';
+  const STREAM_URL = 'https://stream.laut.fm/yourtranceradio';
+  const RECONNECT_DELAY_MS = 2500;
+  const MAX_RECONNECT_ATTEMPTS = 12;
 
   let radio = null;
   let flipCtx = null;
   let enabled = true;
   let volume = 0.75;
   let unlocked = false;
+  let reconnectTimer = null;
+  let reconnectAttempts = 0;
+  let starting = false;
+
+  function streamSrc() {
+    return STREAM_URL + '?_=' + Date.now();
+  }
+
+  function clearReconnectTimer() {
+    if (reconnectTimer) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = null;
+    }
+  }
 
   function applyVolume() {
     if (radio) {
@@ -54,21 +70,69 @@ const AnimalAudio = (() => {
     return Promise.resolve();
   }
 
-  function startRadio() {
-    if (!enabled || !unlocked || radio) return;
+  function scheduleReconnect() {
+    if (!enabled || !unlocked) return;
+    clearReconnectTimer();
+    reconnectAttempts += 1;
+    if (reconnectAttempts > MAX_RECONNECT_ATTEMPTS) return;
 
-    radio = new Audio(STREAM_URL);
+    reconnectTimer = setTimeout(() => {
+      if (!enabled || !unlocked) return;
+      if (radio) {
+        radio.pause();
+        radio.removeAttribute('src');
+        radio.load();
+        radio = null;
+      }
+      startRadio(true);
+    }, RECONNECT_DELAY_MS);
+  }
+
+  function bindRadioEvents(audio) {
+    audio.addEventListener('playing', () => {
+      reconnectAttempts = 0;
+    });
+    audio.addEventListener('error', () => scheduleReconnect());
+    audio.addEventListener('stalled', () => {
+      if (enabled && !audio.paused) scheduleReconnect();
+    });
+    audio.addEventListener('ended', () => scheduleReconnect());
+  }
+
+  function startRadio(isReconnect) {
+    if (!enabled || !unlocked || starting) return;
+    if (radio && !isReconnect) return;
+
+    starting = true;
+    clearReconnectTimer();
+
+    if (radio) {
+      radio.pause();
+      radio.removeAttribute('src');
+      radio.load();
+      radio = null;
+    }
+
+    radio = new Audio(streamSrc());
+    radio.preload = 'none';
     radio.volume = volume;
-    radio.addEventListener('error', () => {
-      stopRadio();
-    });
+    bindRadioEvents(radio);
 
-    radio.play().catch(() => {
-      stopRadio();
-    });
+    radio.play()
+      .then(() => {
+        reconnectAttempts = 0;
+      })
+      .catch(() => {
+        if (enabled && unlocked) scheduleReconnect();
+      })
+      .finally(() => {
+        starting = false;
+      });
   }
 
   function stopRadio() {
+    clearReconnectTimer();
+    reconnectAttempts = 0;
     if (!radio) return;
     radio.pause();
     radio.removeAttribute('src');
@@ -80,7 +144,7 @@ const AnimalAudio = (() => {
     unlocked = true;
     await ensureFlipCtx();
     applyVolume();
-    if (enabled) startRadio();
+    if (enabled && volume > 0) startRadio();
     return true;
   }
 
