@@ -29,6 +29,10 @@ const Gamification = (() => {
     golden: { name: 'Golden Streak', cssClass: 'gs-cardback-golden' },
     holo: { name: 'Holo Mastery', cssClass: 'gs-cardback-holo' },
     legendary: { name: 'Legendary Perfect', cssClass: 'gs-cardback-legendary' },
+    prism: { name: 'Prism Shard', cssClass: 'gs-cardback-prism' },
+    plasma: { name: 'Plasma Grid', cssClass: 'gs-cardback-plasma' },
+    midnight: { name: 'Midnight Bloom', cssClass: 'gs-cardback-midnight' },
+    bonga_coin: { name: 'BONGA Crest', cssClass: 'gs-cardback-bonga-coin' },
   };
 
   const LEVEL_UNLOCKS = [
@@ -65,6 +69,13 @@ const Gamification = (() => {
       perfectBySkin: {},
       unlockedCardBacks: ['default'],
       selectedCardBack: 'default',
+      bongaBurned: 0,
+      bongaSpent: 0,
+      ownedNftIds: [],
+      unlockedWinAnimations: [],
+      selectedWinAnimation: 'default',
+      unlockedThemes: [],
+      activeBoosters: {},
       totalDailyClaims: 0,
     };
   }
@@ -77,6 +88,13 @@ const Gamification = (() => {
       achievementsUnlocked: raw.achievementsUnlocked || [],
       winsBySkin: raw.winsBySkin || {},
       perfectBySkin: raw.perfectBySkin || {},
+      ownedNftIds: raw.ownedNftIds || [],
+      unlockedWinAnimations: raw.unlockedWinAnimations || [],
+      selectedWinAnimation: raw.selectedWinAnimation || 'default',
+      unlockedThemes: raw.unlockedThemes || [],
+      activeBoosters: raw.activeBoosters || {},
+      bongaBurned: raw.bongaBurned || 0,
+      bongaSpent: raw.bongaSpent || 0,
     };
   }
 
@@ -271,6 +289,7 @@ const Gamification = (() => {
     container.innerHTML = `
       <div class="gami-tabs">
         <button type="button" class="gami-tab active" data-gami-tab="play">🎮 Progress</button>
+        <button type="button" class="gami-tab" data-gami-tab="shop">🛒 Shop</button>
         <button type="button" class="gami-tab" data-gami-tab="trophies">🏆 Trophies</button>
       </div>
       <div class="gami-tab-panel" data-panel="play">
@@ -292,6 +311,9 @@ const Gamification = (() => {
             ${canClaim ? `Claim +${preview.bonga} $BONGA · +${preview.xp} XP` : 'Come back tomorrow!'}
           </button>
         </div>
+      </div>
+      <div class="gami-tab-panel hidden" data-panel="shop">
+        <div id="gami-shop-panel" class="gami-shop-wrap"></div>
       </div>
       <div class="gami-tab-panel hidden" data-panel="trophies">
         <div class="gami-trophy-grid">
@@ -316,6 +338,9 @@ const Gamification = (() => {
         container.querySelectorAll('.gami-tab-panel').forEach((p) => {
           p.classList.toggle('hidden', p.getAttribute('data-panel') !== tab);
         });
+        if (tab === 'shop' && typeof BongaShop !== 'undefined') {
+          BongaShop.renderPanel(container.querySelector('#gami-shop-panel'));
+        }
       });
     });
 

@@ -56,6 +56,30 @@ export const CARD_BACKS: Record<CardBackId, CardBackDef> = {
     description: 'Perfect game in every skin.',
     cssClass: 'gs-cardback-legendary',
   },
+  prism: {
+    id: 'prism',
+    name: 'Prism Shard',
+    description: 'Shop exclusive — refracting crystal face.',
+    cssClass: 'gs-cardback-prism',
+  },
+  plasma: {
+    id: 'plasma',
+    name: 'Plasma Grid',
+    description: 'Shop exclusive — cyber plasma weave.',
+    cssClass: 'gs-cardback-plasma',
+  },
+  midnight: {
+    id: 'midnight',
+    name: 'Midnight Bloom',
+    description: 'Shop exclusive — dark floral pattern.',
+    cssClass: 'gs-cardback-midnight',
+  },
+  bonga_coin: {
+    id: 'bonga_coin',
+    name: 'BONGA Crest',
+    description: 'Shop exclusive — official $BONGA crest.',
+    cssClass: 'gs-cardback-bonga-coin',
+  },
 };
 
 export function getCardBackClass(id: CardBackId): string {

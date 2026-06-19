@@ -14,6 +14,8 @@ export function createDefaultState(): GamificationState {
     xp: 0,
     level: 1,
     bongaBalance: 1247,
+    bongaBurned: 0,
+    bongaSpent: 0,
     totalWins: 0,
     perfectGames: 0,
     loginStreak: 0,
@@ -24,6 +26,11 @@ export function createDefaultState(): GamificationState {
     perfectBySkin: {},
     unlockedCardBacks: ['default'],
     selectedCardBack: 'default',
+    ownedNftIds: [],
+    unlockedWinAnimations: [],
+    selectedWinAnimation: 'default',
+    unlockedThemes: [],
+    activeBoosters: {},
     totalDailyClaims: 0,
   };
 }
@@ -38,6 +45,13 @@ function normalizeState(parsed: Partial<GamificationState>): GamificationState {
     achievementsUnlocked: parsed.achievementsUnlocked ?? [],
     winsBySkin: parsed.winsBySkin ?? {},
     perfectBySkin: parsed.perfectBySkin ?? {},
+    ownedNftIds: parsed.ownedNftIds ?? [],
+    unlockedWinAnimations: parsed.unlockedWinAnimations ?? [],
+    selectedWinAnimation: parsed.selectedWinAnimation ?? 'default',
+    unlockedThemes: parsed.unlockedThemes ?? [],
+    activeBoosters: parsed.activeBoosters ?? {},
+    bongaBurned: parsed.bongaBurned ?? 0,
+    bongaSpent: parsed.bongaSpent ?? 0,
   };
 }
 

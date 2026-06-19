@@ -11,7 +11,9 @@ import { DinoCardIcon, DinoWinTrex } from '@/components/dino/DinoCardIcon';
 import { TitleGamificationHub } from '@/components/gamification/TitleGamificationHub';
 import { useGamification } from '@/context/GamificationContext';
 import { WalletHeader } from '@/components/wallet/WalletHeader';
-import { ClaimRewardsButton } from '@/components/wallet/ClaimRewardsButton';
+import { BongaShopModal } from '@/components/gamification/BongaShopModal';
+import { GameEndBar } from '@/components/gamification/GameEndBar';
+import { WinCelebrationFx } from '@/components/gamification/WinCelebrationFx';
 
 const DINO_ACCENT = {
   primary: '#84cc16',
@@ -84,6 +86,7 @@ export default function DinoMemory() {
   const [isProcessing, setIsProcessing] = useState(false);
 
   const [showDinoWin, setShowDinoWin] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
 
   useEffect(() => {
     localStorage.setItem('gs-preferred-skin', 'dino');
@@ -401,22 +404,20 @@ export default function DinoMemory() {
               </div>
             </div>
 
-            <div className="flex justify-center gap-3 mt-10 flex-wrap">
-              <button onClick={() => setGameState('title')} className="px-8 py-2.5 text-sm rounded-2xl border border-lime-600/30 hover:bg-lime-700/15">
-                EXIT CAMP
-              </button>
-              <button onClick={() => startGame(difficulty)} className="px-8 py-2.5 text-sm rounded-2xl border border-orange-400/30 hover:bg-orange-600/15">
-                RESTART {currentConfig.label}
-              </button>
-              <ClaimRewardsButton
-                score={score}
-                className="px-8 py-2.5 text-sm rounded-2xl bg-gradient-to-r from-lime-500 to-orange-500 text-[#1a2e14] font-medium disabled:opacity-70"
-                onSuccess={() => {
-                  setScore(0);
-                  setGameState('title');
-                }}
-              />
-            </div>
+            <GameEndBar
+              score={score}
+              accent={DINO_ACCENT}
+              onShopOpen={() => setShopOpen(true)}
+              onEnd={() => setGameState('title')}
+              onRestart={() => startGame(difficulty)}
+              endLabel="EXIT CAMP"
+              restartLabel={`RESTART ${currentConfig.label}`}
+              claimClassName="px-8 py-2.5 text-sm rounded-2xl bg-gradient-to-r from-lime-500 to-orange-500 text-[#1a2e14] font-medium disabled:opacity-70"
+              onClaimSuccess={() => {
+                setScore(0);
+                setGameState('title');
+              }}
+            />
           </>
         )}
 
@@ -470,7 +471,11 @@ export default function DinoMemory() {
             </div>
           )}
         </AnimatePresence>
+
+        <WinCelebrationFx active={showDinoWin || gameState === 'won'} />
       </div>
+
+      <BongaShopModal open={shopOpen} onClose={() => setShopOpen(false)} accent={DINO_ACCENT} />
 
       <div className="text-center text-[10px] text-lime-500/40 pb-10 font-mono tracking-widest relative z-10">
         GROKSIGHT.COM — DINO PREHISTORIC — POWERED BY GROK EXPLORER

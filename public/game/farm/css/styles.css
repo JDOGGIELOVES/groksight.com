@@ -1619,3 +1619,54 @@ body {
   0%, 100% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
 }
+
+.gs-cardback-prism {
+  background: linear-gradient(135deg, #eef2ff 0%, #c7d2fe 40%, #f9a8d4 100%) !important;
+}
+.gs-cardback-plasma {
+  background: linear-gradient(160deg, #f5f3ff 0%, #a78bfa 50%, #22d3ee 100%) !important;
+}
+.gs-cardback-midnight {
+  background: linear-gradient(145deg, #e0e7ff 0%, #6366f1 55%, #312e81 100%) !important;
+}
+.gs-cardback-bonga-coin {
+  background: linear-gradient(145deg, #fffbeb 0%, #fde047 50%, #ca8a04 100%) !important;
+  box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.5);
+}
+
+.gami-shop-wrap { margin-top: 0.35rem; }
+.gami-shop-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.8rem;
+  margin-bottom: 0.6rem;
+  color: #2d5016;
+}
+.gami-shop-grid { display: flex; flex-direction: column; gap: 0.45rem; }
+.gami-shop-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(45, 80, 22, 0.15);
+}
+.gami-shop-item.owned { border-color: rgba(234, 179, 8, 0.45); }
+.gami-shop-icon { font-size: 1.35rem; }
+.gami-shop-meta { flex: 1; min-width: 0; }
+.gami-shop-name { font-size: 0.78rem; font-weight: 600; color: #1a3d12; }
+.gami-shop-price { font-size: 0.68rem; color: #3d6b35; font-family: monospace; }
+.gami-shop-buy, .gami-shop-tag {
+  font-size: 0.65rem;
+  padding: 0.3rem 0.55rem;
+  border-radius: 8px;
+  border: 1px solid rgba(45, 80, 22, 0.25);
+  background: #4ade80;
+  color: #14532d;
+  font-weight: 600;
+  cursor: pointer;
+}
+.gami-shop-buy:disabled { opacity: 0.45; cursor: not-allowed; }
+.gami-shop-tag { background: transparent; color: #ca8a04; border-color: rgba(234, 179, 8, 0.4); }

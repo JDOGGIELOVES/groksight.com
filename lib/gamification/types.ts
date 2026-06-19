@@ -8,7 +8,33 @@ export type CardBackId =
   | 'void'
   | 'golden'
   | 'holo'
-  | 'legendary';
+  | 'legendary'
+  | 'prism'
+  | 'plasma'
+  | 'midnight'
+  | 'bonga_coin';
+
+export type WinAnimationId = 'default' | 'confetti' | 'neon_burst' | 'coin_shower' | 'aurora_wave';
+
+export type ShopItemCategory = 'nft' | 'card_back' | 'animation' | 'booster' | 'theme';
+
+export type ShopItemId = string;
+
+export interface ActiveBoosters {
+  scoreMultiplier?: { multiplier: number; gamesRemaining: number };
+  dailyBonusPct?: number;
+  dailyBonusExpiresAt?: number;
+  streakShield?: boolean;
+}
+
+export interface ShopPurchaseResult {
+  ok: boolean;
+  error?: string;
+  itemId?: ShopItemId;
+  pricePaid?: number;
+  burned?: number;
+  newBalance?: number;
+}
 
 export type AchievementRewardType = 'bonga' | 'xp' | 'card_back';
 
@@ -31,6 +57,8 @@ export interface GamificationState {
   xp: number;
   level: number;
   bongaBalance: number;
+  bongaBurned: number;
+  bongaSpent: number;
   totalWins: number;
   perfectGames: number;
   loginStreak: number;
@@ -41,6 +69,11 @@ export interface GamificationState {
   perfectBySkin: Partial<Record<SkinId, number>>;
   unlockedCardBacks: CardBackId[];
   selectedCardBack: CardBackId;
+  ownedNftIds: string[];
+  unlockedWinAnimations: WinAnimationId[];
+  selectedWinAnimation: WinAnimationId;
+  unlockedThemes: SkinId[];
+  activeBoosters: ActiveBoosters;
   totalDailyClaims: number;
 }
 

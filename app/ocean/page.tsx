@@ -10,7 +10,9 @@ import Link from 'next/link';
 import { TitleGamificationHub } from '@/components/gamification/TitleGamificationHub';
 import { useGamification } from '@/context/GamificationContext';
 import { WalletHeader } from '@/components/wallet/WalletHeader';
-import { ClaimRewardsButton } from '@/components/wallet/ClaimRewardsButton';
+import { BongaShopModal } from '@/components/gamification/BongaShopModal';
+import { GameEndBar } from '@/components/gamification/GameEndBar';
+import { WinCelebrationFx } from '@/components/gamification/WinCelebrationFx';
 
 const OCEAN_ACCENT = {
   primary: '#2dd4bf',
@@ -78,6 +80,7 @@ export default function OceanMemory() {
   const [isProcessing, setIsProcessing] = useState(false);
 
   const [showDolphinWin, setShowDolphinWin] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
 
   useEffect(() => {
     localStorage.setItem('gs-preferred-skin', 'ocean');
@@ -388,22 +391,20 @@ export default function OceanMemory() {
               </div>
             </div>
 
-            <div className="flex justify-center gap-3 mt-10 flex-wrap">
-              <button onClick={() => setGameState('title')} className="px-8 py-2.5 text-sm rounded-2xl border border-teal-400/30 hover:bg-teal-500/10">
-                SURFACE
-              </button>
-              <button onClick={() => startGame(difficulty)} className="px-8 py-2.5 text-sm rounded-2xl border border-cyan-300/30 hover:bg-cyan-500/10">
-                RESTART {currentConfig.label}
-              </button>
-              <ClaimRewardsButton
-                score={score}
-                className="px-8 py-2.5 text-sm rounded-2xl bg-gradient-to-r from-teal-400 to-cyan-300 text-[#0c4a6e] font-medium disabled:opacity-70"
-                onSuccess={() => {
-                  setScore(0);
-                  setGameState('title');
-                }}
-              />
-            </div>
+            <GameEndBar
+              score={score}
+              accent={OCEAN_ACCENT}
+              onShopOpen={() => setShopOpen(true)}
+              onEnd={() => setGameState('title')}
+              onRestart={() => startGame(difficulty)}
+              endLabel="SURFACE"
+              restartLabel={`RESTART ${currentConfig.label}`}
+              claimClassName="px-8 py-2.5 text-sm rounded-2xl bg-gradient-to-r from-teal-400 to-cyan-300 text-[#0c4a6e] font-medium disabled:opacity-70"
+              onClaimSuccess={() => {
+                setScore(0);
+                setGameState('title');
+              }}
+            />
           </>
         )}
 
@@ -448,7 +449,11 @@ export default function OceanMemory() {
             </div>
           )}
         </AnimatePresence>
+
+        <WinCelebrationFx active={showDolphinWin || gameState === 'won'} />
       </div>
+
+      <BongaShopModal open={shopOpen} onClose={() => setShopOpen(false)} accent={OCEAN_ACCENT} />
 
       <div className="text-center text-[10px] text-teal-400/40 pb-10 font-mono tracking-widest relative z-10">
         GROKSIGHT.COM — UNDERWATER OCEAN — POWERED BY GROK SUB AI

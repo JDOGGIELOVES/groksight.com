@@ -6,7 +6,9 @@ import { LiveRadioPlayer } from '@/components/audio/LiveRadioPlayer';
 import { playCardFlipSound } from '@/components/audio/cardFlipSound';
 import { toast } from 'sonner';
 import { WalletHeader } from '@/components/wallet/WalletHeader';
-import { ClaimRewardsButton } from '@/components/wallet/ClaimRewardsButton';
+import { BongaShopModal } from '@/components/gamification/BongaShopModal';
+import { GameEndBar } from '@/components/gamification/GameEndBar';
+import { WinCelebrationFx } from '@/components/gamification/WinCelebrationFx';
 import { Play, Square, Star, Zap, Rocket } from 'lucide-react';
 import Link from 'next/link';
 import { SkinSwitcher } from '@/components/SkinSwitcher';
@@ -65,6 +67,7 @@ export default function GrokSightMemory() {
 
   // Big Win Animation
   const [showRocketLaunch, setShowRocketLaunch] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
 
   // Generate Cards
   const generateCards = useCallback((size: number) => {
@@ -384,29 +387,19 @@ export default function GrokSightMemory() {
               </div>
             </div>
 
-            {/* Actions */}
-            <div className="flex justify-center gap-3 mt-10">
-              <button
-                onClick={() => setGameState('title')}
-                className="px-8 py-2.5 text-sm rounded-2xl border border-white/20 hover:bg-white/5"
-              >
-                END RUN
-              </button>
-              <button
-                onClick={() => startGame(difficulty)}
-                className="px-8 py-2.5 text-sm rounded-2xl border border-white/20 hover:bg-white/5"
-              >
-                RESTART {currentConfig.label}
-              </button>
-              <ClaimRewardsButton
-                score={score}
-                className="px-8 py-2.5 text-sm rounded-2xl bg-orange-500 text-black font-medium flex items-center gap-2 disabled:opacity-70"
-                onSuccess={() => {
-                  setScore(0);
-                  setGameState('title');
-                }}
-              />
-            </div>
+            <GameEndBar
+              score={score}
+              accent={COSMIC_ACCENT}
+              onShopOpen={() => setShopOpen(true)}
+              onEnd={() => setGameState('title')}
+              onRestart={() => startGame(difficulty)}
+              restartLabel={`RESTART ${currentConfig.label}`}
+              claimClassName="px-8 py-2.5 text-sm rounded-2xl bg-orange-500 text-black font-medium flex items-center gap-2 disabled:opacity-70"
+              onClaimSuccess={() => {
+                setScore(0);
+                setGameState('title');
+              }}
+            />
           </>
         )}
 
@@ -442,7 +435,11 @@ export default function GrokSightMemory() {
             </div>
           )}
         </AnimatePresence>
+
+        <WinCelebrationFx active={showRocketLaunch || gameState === 'won'} />
       </div>
+
+      <BongaShopModal open={shopOpen} onClose={() => setShopOpen(false)} accent={COSMIC_ACCENT} />
 
       {/* Footer */}
       <div className="text-center text-[10px] text-white/40 pb-10 font-mono tracking-widest">

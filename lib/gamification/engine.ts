@@ -1,4 +1,11 @@
 import { evaluateAchievements, getAchievementById } from './achievements';
+import {
+  consumeScoreBoosterGame,
+  consumeStreakShield,
+  getDailyBonusMultiplier,
+  getScoreBongaMultiplier,
+  pruneExpiredBoosters,
+} from './boosters';
 import { cardBacksUnlockedAtLevel, getThemeBoostMultiplier, levelFromXp } from './levels';
 import {
   getDailyRewardBonga,
@@ -120,6 +127,8 @@ export function claimDailyReward(state?: GamificationState): DailyClaimResult {
 
   if (s.lastDailyClaimDate === yesterdayIso()) {
     s.loginStreak += 1;
+  } else if (s.lastDailyClaimDate && consumeStreakShield(s)) {
+    s.loginStreak = Math.max(1, s.loginStreak);
   } else {
     s.loginStreak = 1;
   }
@@ -127,9 +136,12 @@ export function claimDailyReward(state?: GamificationState): DailyClaimResult {
   s.lastDailyClaimDate = today;
   s.totalDailyClaims += 1;
 
+  s.activeBoosters = pruneExpiredBoosters(s.activeBoosters);
+  const dailyMult = getDailyBonusMultiplier(s);
+
   const points = getDailyRewardPoints(s.loginStreak);
   const xp = getDailyRewardXp(s.loginStreak);
-  const bonga = getDailyRewardBonga(s.loginStreak);
+  const bonga = Math.floor(getDailyRewardBonga(s.loginStreak) * dailyMult);
 
   s.bongaBalance += bonga;
   grantXp(s, xp);
@@ -184,8 +196,15 @@ export function recordWin(input: RecordWinInput, state?: GamificationState): Win
   const streakBonus = Math.min(30, s.loginStreak * 4);
   const themeBoost = getThemeBoostMultiplier(s.level);
 
+  s.activeBoosters = pruneExpiredBoosters(s.activeBoosters);
+  const scoreMult = getScoreBongaMultiplier(s);
+
   const xpGained = Math.floor((diffXp + perfectBonus + streakBonus) * themeBoost);
-  const bongaGained = Math.floor(25 + diffXp * 0.5 + (perfect ? 40 : 0));
+  const bongaGained = Math.floor((25 + diffXp * 0.5 + (perfect ? 40 : 0)) * scoreMult);
+
+  if (s.activeBoosters.scoreMultiplier) {
+    consumeScoreBoosterGame(s);
+  }
 
   s.totalWins += 1;
   s.winsBySkin[input.skin] = (s.winsBySkin[input.skin] ?? 0) + 1;

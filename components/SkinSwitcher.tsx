@@ -1,6 +1,10 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
+import { useGamification } from "@/context/GamificationContext";
+import { SHOP_BY_ID } from "@/lib/gamification";
 
 export type SkinId = "cosmic" | "farm" | "cyberpunk" | "ocean" | "dino" | "safari";
 
@@ -66,9 +70,30 @@ interface Props {
   variant?: "dark" | "light";
 }
 
+const THEME_SHOP_IDS: Record<string, string> = {
+  cyberpunk: "theme-cyberpunk",
+  ocean: "theme-ocean",
+  dino: "theme-dino",
+  safari: "theme-safari",
+};
+
 export function SkinSwitcher({ active, variant = "dark" }: Props) {
+  const { isThemeUnlocked } = useGamification();
+
   const remember = (id: string) => {
     localStorage.setItem("gs-preferred-skin", id);
+  };
+
+  const handleLockedClick = (skinId: string, e: MouseEvent) => {
+    e.preventDefault();
+    const shopId = THEME_SHOP_IDS[skinId];
+    const price = shopId ? SHOP_BY_ID[shopId]?.price : 0;
+    toast.info("Theme locked", {
+      description: price
+        ? `Unlock in the $BONGA Shop for ${price.toLocaleString()} $BONGA.`
+        : "Unlock this theme in the $BONGA Shop.",
+      duration: 4500,
+    });
   };
 
   const labelClass = variant === "dark" ? "text-white/45" : "text-slate-600";
@@ -85,16 +110,29 @@ export function SkinSwitcher({ active, variant = "dark" }: Props) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3">
         {SKINS.map((skin) => {
           const isActive = skin.id === active;
+          const locked = !isThemeUnlocked(skin.id);
           return (
             <Link
               key={skin.id}
-              href={skin.href}
-              onClick={() => remember(skin.id)}
-              className={`rounded-2xl border p-4 text-left transition-all duration-300 ${
+              href={locked ? "#" : skin.href}
+              onClick={(e) => {
+                if (locked) {
+                  handleLockedClick(skin.id, e);
+                  return;
+                }
+                remember(skin.id);
+              }}
+              className={`rounded-2xl border p-4 text-left transition-all duration-300 relative ${
                 isActive ? skin.activeClass : baseClass
-              } ${isActive ? "pointer-events-none" : "hover:scale-[1.02]"}`}
+              } ${isActive ? "pointer-events-none" : locked ? "opacity-60" : "hover:scale-[1.02]"}`}
               aria-current={isActive ? "page" : undefined}
+              aria-disabled={locked && !isActive ? true : undefined}
             >
+              {locked && !isActive && (
+                <span className="absolute top-3 right-3 text-[10px] font-mono px-2 py-0.5 rounded-full bg-black/50 border border-white/15 text-white/70">
+                  🔒 SHOP
+                </span>
+              )}
               <span className="text-2xl">{skin.emoji}</span>
               <div
                 className={`mt-2 font-semibold text-sm ${

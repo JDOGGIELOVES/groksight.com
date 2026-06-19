@@ -13,18 +13,26 @@ import {
   ACHIEVEMENTS,
   canClaimDaily,
   claimDailyReward,
+  getActiveBoosterSummary,
   getCardBackClass,
   getGamificationSnapshot,
+  getWinAnimationClass,
+  isThemeUnlocked,
   previewDailyReward,
   canPlayGame,
+  purchaseShopItem,
   recordWin,
   selectCardBack,
+  selectWinAnimation,
   xpToNextLevel,
   type AchievementDef,
   type CardBackId,
   type GamificationState,
   type RecordWinInput,
+  type ShopItemId,
+  type ShopPurchaseResult,
   type SkinId,
+  type WinAnimationId,
 } from '@/lib/gamification';
 
 interface GamificationContextValue {
@@ -37,7 +45,12 @@ interface GamificationContextValue {
   onWin: (input: Omit<RecordWinInput, 'skin'>, skin: SkinId) => ReturnType<typeof recordWin>;
   canStartGame: () => ReturnType<typeof canPlayGame>;
   setCardBack: (id: CardBackId) => void;
+  setWinAnimation: (id: WinAnimationId) => void;
+  purchaseItem: (itemId: ShopItemId) => ShopPurchaseResult;
+  isThemeUnlocked: (themeId: SkinId) => boolean;
   cardBackClass: string;
+  winAnimationClass: string;
+  boosterSummary: string[];
   achievements: AchievementDef[];
 }
 
@@ -72,6 +85,8 @@ export function GamificationProvider({ children }: { children: React.ReactNode }
   const dailyPreview = previewDailyReward(state);
   const levelProgress = xpToNextLevel(state.xp, state.level);
   const cardBackClass = getCardBackClass(state.selectedCardBack);
+  const winAnimationClass = getWinAnimationClass(state.selectedWinAnimation);
+  const boosterSummary = getActiveBoosterSummary(state);
 
   const claimDaily = useCallback(() => {
     const result = claimDailyReward();
@@ -120,6 +135,27 @@ export function GamificationProvider({ children }: { children: React.ReactNode }
     [refresh]
   );
 
+  const setWinAnimation = useCallback(
+    (id: WinAnimationId) => {
+      if (selectWinAnimation(id)) refresh();
+    },
+    [refresh]
+  );
+
+  const purchaseItem = useCallback(
+    (itemId: ShopItemId) => {
+      const result = purchaseShopItem(itemId);
+      if (result.ok) refresh();
+      return result;
+    },
+    [refresh]
+  );
+
+  const checkThemeUnlocked = useCallback(
+    (themeId: SkinId) => isThemeUnlocked(themeId, state),
+    [state]
+  );
+
   const value = useMemo(
     () => ({
       state,
@@ -131,10 +167,31 @@ export function GamificationProvider({ children }: { children: React.ReactNode }
       onWin,
       canStartGame,
       setCardBack,
+      setWinAnimation,
+      purchaseItem,
+      isThemeUnlocked: checkThemeUnlocked,
       cardBackClass,
+      winAnimationClass,
+      boosterSummary,
       achievements: ACHIEVEMENTS,
     }),
-    [state, refresh, canClaim, dailyPreview, levelProgress, claimDaily, onWin, canStartGame, setCardBack, cardBackClass]
+    [
+      state,
+      refresh,
+      canClaim,
+      dailyPreview,
+      levelProgress,
+      claimDaily,
+      onWin,
+      canStartGame,
+      setCardBack,
+      setWinAnimation,
+      purchaseItem,
+      checkThemeUnlocked,
+      cardBackClass,
+      winAnimationClass,
+      boosterSummary,
+    ]
   );
 
   return (

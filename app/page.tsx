@@ -2,6 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { useGamification } from "@/context/GamificationContext";
+import { SHOP_BY_ID } from "@/lib/gamification";
 
 const SKINS = [
   {
@@ -80,7 +83,15 @@ const SKINS = [
 
 const SKIN_KEY = "gs-preferred-skin";
 
+const THEME_SHOP_IDS: Record<string, string> = {
+  cyberpunk: "theme-cyberpunk",
+  ocean: "theme-ocean",
+  dino: "theme-dino",
+  safari: "theme-safari",
+};
+
 export default function SkinHub() {
+  const { isThemeUnlocked } = useGamification();
   const [lastSkin, setLastSkin] = useState<string | null>(null);
 
   useEffect(() => {
@@ -124,13 +135,35 @@ export default function SkinHub() {
         )}
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-5 md:gap-6 max-w-6xl mx-auto">
-          {SKINS.map((skin) => (
+          {SKINS.map((skin) => {
+            const locked = !isThemeUnlocked(skin.id);
+            const shopId = THEME_SHOP_IDS[skin.id];
+            const price = shopId ? SHOP_BY_ID[shopId]?.price : 0;
+
+            return (
             <Link
               key={skin.id}
-              href={skin.href}
-              onClick={() => rememberSkin(skin.id)}
-              className={`group block rounded-3xl border border-white/15 bg-gradient-to-br ${skin.accent} backdrop-blur-sm p-6 md:p-8 transition-all duration-300 ${skin.border} hover:scale-[1.02] hover:shadow-2xl hover:shadow-black/30`}
+              href={locked ? "#" : skin.href}
+              onClick={(e) => {
+                if (locked) {
+                  e.preventDefault();
+                  toast.info("Unlock in $BONGA Shop", {
+                    description: price
+                      ? `${skin.title} — ${price.toLocaleString()} $BONGA in any skin's Shop tab.`
+                      : "Earn $BONGA by playing, then unlock in the Shop.",
+                    duration: 5000,
+                  });
+                  return;
+                }
+                rememberSkin(skin.id);
+              }}
+              className={`group block rounded-3xl border border-white/15 bg-gradient-to-br ${skin.accent} backdrop-blur-sm p-6 md:p-8 transition-all duration-300 ${skin.border} ${locked ? "opacity-65" : "hover:scale-[1.02] hover:shadow-2xl hover:shadow-black/30"} relative`}
             >
+              {locked && (
+                <span className="absolute top-4 right-4 text-[10px] font-mono px-2.5 py-1 rounded-full bg-black/50 border border-white/15 text-white/75">
+                  🔒 {price ? `${price.toLocaleString()} $BONGA` : "SHOP"}
+                </span>
+              )}
               <div className="flex items-start justify-between mb-5">
                 <span className="text-5xl">{skin.emoji}</span>
                 <span className="text-[10px] uppercase tracking-widest px-2.5 py-1 rounded-full bg-white/10 text-white/70 border border-white/10">
@@ -145,7 +178,8 @@ export default function SkinHub() {
                 <span aria-hidden>→</span>
               </span>
             </Link>
-          ))}
+          );
+          })}
         </div>
 
         <p className="text-center text-xs text-white/35 mt-12 font-mono tracking-widest">

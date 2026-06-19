@@ -2,7 +2,8 @@
 
 import React, { useState } from 'react';
 import { useGamification } from '@/context/GamificationContext';
-import { CARD_BACKS, SECURITY_LIMITS, getThemeBoostMultiplier } from '@/lib/gamification';
+import { BongaShop } from '@/components/gamification/BongaShop';
+import { CARD_BACKS, SECURITY_LIMITS, SHOP_BURN_RATE, getThemeBoostMultiplier } from '@/lib/gamification';
 import type { CardBackId } from '@/lib/gamification';
 
 export interface SkinAccent {
@@ -17,7 +18,7 @@ interface TitleGamificationHubProps {
 }
 
 export function TitleGamificationHub({ accent }: TitleGamificationHubProps) {
-  const [tab, setTab] = useState<'play' | 'trophies'>('play');
+  const [tab, setTab] = useState<'play' | 'shop' | 'trophies'>('play');
   const {
     state,
     canClaim,
@@ -25,6 +26,7 @@ export function TitleGamificationHub({ accent }: TitleGamificationHubProps) {
     levelProgress,
     claimDaily,
     setCardBack,
+    boosterSummary,
     achievements,
   } = useGamification();
 
@@ -37,7 +39,13 @@ export function TitleGamificationHub({ accent }: TitleGamificationHubProps) {
         className="flex rounded-2xl border p-1 mb-4"
         style={{ borderColor: accent.border, background: 'rgba(0,0,0,0.35)' }}
       >
-        {(['play', 'trophies'] as const).map((key) => (
+        {(
+          [
+            { key: 'play' as const, label: '🎮 Progress' },
+            { key: 'shop' as const, label: '🛒 Shop' },
+            { key: 'trophies' as const, label: '🏆 Trophies' },
+          ] as const
+        ).map(({ key, label }) => (
           <button
             key={key}
             type="button"
@@ -53,7 +61,7 @@ export function TitleGamificationHub({ accent }: TitleGamificationHubProps) {
                 : { color: 'rgba(255,255,255,0.55)' }
             }
           >
-            {key === 'play' ? '🎮 Play Progress' : '🏆 Trophies'}
+            {label}
           </button>
         ))}
       </div>
@@ -144,11 +152,18 @@ export function TitleGamificationHub({ accent }: TitleGamificationHubProps) {
               <div className="text-4xl font-semibold tabular-nums mt-1">
                 {state.bongaBalance.toLocaleString()}
               </div>
-              <div className="text-sm text-white/60 mt-1">$BONGA earned across all skins</div>
+              <div className="text-sm text-white/60 mt-1">
+                Earn by playing · spend in Shop · {Math.round(SHOP_BURN_RATE * 100)}% burned
+              </div>
               <div className="text-xs text-white/45 mt-3 font-mono">
                 {unlockedSet.size}/{achievements.length} trophies ·{' '}
-                {state.unlockedCardBacks.length} card backs
+                {state.unlockedCardBacks.length} card backs · {state.ownedNftIds.length} NFTs
               </div>
+              {boosterSummary.length > 0 && (
+                <div className="text-[10px] mt-2 font-mono" style={{ color: accent.secondary }}>
+                  {boosterSummary.join(' · ')}
+                </div>
+              )}
               <div className="text-[10px] text-white/40 mt-2 leading-relaxed">
                 Phantom / Solflare claims: {SECURITY_LIMITS.MIN_MATCHES_BEFORE_CLAIM} matches to unlock ·{' '}
                 {SECURITY_LIMITS.MAX_WALLET_CLAIMS_PER_24H}/24h · 30m cooldown · you pay network fees
@@ -187,6 +202,8 @@ export function TitleGamificationHub({ accent }: TitleGamificationHubProps) {
           </div>
         </div>
       )}
+
+      {tab === 'shop' && <BongaShop accent={accent} />}
 
       {tab === 'trophies' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

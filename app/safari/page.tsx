@@ -11,7 +11,9 @@ import Link from 'next/link';
 import { TitleGamificationHub } from '@/components/gamification/TitleGamificationHub';
 import { useGamification } from '@/context/GamificationContext';
 import { WalletHeader } from '@/components/wallet/WalletHeader';
-import { ClaimRewardsButton } from '@/components/wallet/ClaimRewardsButton';
+import { BongaShopModal } from '@/components/gamification/BongaShopModal';
+import { GameEndBar } from '@/components/gamification/GameEndBar';
+import { WinCelebrationFx } from '@/components/gamification/WinCelebrationFx';
 
 const SAFARI_ACCENT = {
   primary: '#10b981',
@@ -84,6 +86,7 @@ export default function SafariMemory() {
   const [isProcessing, setIsProcessing] = useState(false);
 
   const [showSafariWin, setShowSafariWin] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
 
   useEffect(() => {
     localStorage.setItem('gs-preferred-skin', 'safari');
@@ -379,22 +382,20 @@ export default function SafariMemory() {
               </div>
             </div>
 
-            <div className="flex justify-center gap-3 mt-10 flex-wrap">
-              <button onClick={() => setGameState('title')} className="px-8 py-2.5 text-sm rounded-2xl border border-emerald-600/30 hover:bg-emerald-700/15">
-                LEAVE CAMP
-              </button>
-              <button onClick={() => startGame(difficulty)} className="px-8 py-2.5 text-sm rounded-2xl border border-amber-400/30 hover:bg-amber-600/15">
-                RESTART {currentConfig.label}
-              </button>
-              <ClaimRewardsButton
-                score={score}
-                className="px-8 py-2.5 text-sm rounded-2xl bg-gradient-to-r from-emerald-500 to-amber-500 text-[#0f2918] font-medium disabled:opacity-70"
-                onSuccess={() => {
-                  setScore(0);
-                  setGameState('title');
-                }}
-              />
-            </div>
+            <GameEndBar
+              score={score}
+              accent={SAFARI_ACCENT}
+              onShopOpen={() => setShopOpen(true)}
+              onEnd={() => setGameState('title')}
+              onRestart={() => startGame(difficulty)}
+              endLabel="LEAVE CAMP"
+              restartLabel={`RESTART ${currentConfig.label}`}
+              claimClassName="px-8 py-2.5 text-sm rounded-2xl bg-gradient-to-r from-emerald-500 to-amber-500 text-[#0f2918] font-medium disabled:opacity-70"
+              onClaimSuccess={() => {
+                setScore(0);
+                setGameState('title');
+              }}
+            />
           </>
         )}
 
@@ -448,7 +449,11 @@ export default function SafariMemory() {
             </div>
           )}
         </AnimatePresence>
+
+        <WinCelebrationFx active={showSafariWin || gameState === 'won'} />
       </div>
+
+      <BongaShopModal open={shopOpen} onClose={() => setShopOpen(false)} accent={SAFARI_ACCENT} />
 
       <div className="text-center text-[10px] text-emerald-500/40 pb-10 font-mono tracking-widest relative z-10">
         GROKSIGHT.COM — JUNGLE SAFARI — POWERED BY GROK EXPLORER AI
