@@ -7,8 +7,15 @@ import { playCardFlipSound } from '@/components/audio/cardFlipSound';
 import { SkinSwitcher } from '@/components/SkinSwitcher';
 import { toast } from 'sonner';
 import Link from 'next/link';
+import { GridLevelSelector } from '@/components/gamification/GridLevelSelector';
+import { GridProgressChip } from '@/components/gamification/GridProgressChip';
 import { TitleGamificationHub } from '@/components/gamification/TitleGamificationHub';
 import { useGamification } from '@/context/GamificationContext';
+import { buildMemoryDeck } from '@/lib/game/memoryDeck';
+import { GRID_LEVEL_BY_ID, type GridLevelId } from '@/lib/gamification/gridProgression';
+import { FlavorTip } from '@/components/game/FlavorTip';
+import { MemoryCard } from '@/components/game/MemoryCard';
+import { useMemoryGameFlavor } from '@/hooks/useMemoryGameFlavor';
 import { WalletHeader } from '@/components/wallet/WalletHeader';
 import { BongaShopModal } from '@/components/gamification/BongaShopModal';
 import { GameEndBar } from '@/components/gamification/GameEndBar';
@@ -43,12 +50,6 @@ const CARD_THEMES = [
   { value: 'STARFISH', label: 'Starfish', emoji: '⭐', color: '#fcd34d' },
 ];
 
-const DIFFICULTIES = {
-  easy: { size: 4, cards: 8, label: '4×4 Shallow Reef' },
-  medium: { size: 5, cards: 10, label: '5×5 Coral Garden' },
-  hard: { size: 6, cards: 12, label: '6×6 Deep Trench' },
-};
-
 const BUBBLES = Array.from({ length: 36 }, (_, i) => ({
   id: i,
   left: `${(i * 2.8) % 100}%`,
@@ -67,10 +68,11 @@ const KELP = [
 ];
 
 export default function OceanMemory() {
-  const { onWin, cardBackClass, canStartGame } = useGamification();
+  const { onWin, cardBackClass, canStartGame, isGridUnlocked, getGridProgress } = useGamification();
+  const { showStartFlavor, showWinFlavor, onMismatch, resetMismatchCounter } = useMemoryGameFlavor('ocean');
 
   const [gameState, setGameState] = useState<'title' | 'playing' | 'won'>('title');
-  const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('easy');
+  const [gridLevelId, setGridLevelId] = useState<GridLevelId>('3x3');
   const [cards, setCards] = useState<Card[]>([]);
   const [flippedCards, setFlippedCards] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
@@ -86,41 +88,42 @@ export default function OceanMemory() {
     localStorage.setItem('gs-preferred-skin', 'ocean');
   }, []);
 
-  const generateCards = useCallback((size: number) => {
-    const numPairs = (size * size) / 2;
-    const selectedThemes = [...CARD_THEMES].sort(() => Math.random() - 0.5).slice(0, numPairs);
-
-    const cardPairs = selectedThemes.flatMap((theme, index) => [
-      { id: index * 2, value: theme.value, flipped: false, matched: false },
-      { id: index * 2 + 1, value: theme.value, flipped: false, matched: false },
-    ]);
-
-    for (let i = cardPairs.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [cardPairs[i], cardPairs[j]] = [cardPairs[j], cardPairs[i]];
-    }
-
-    return cardPairs;
+  const generateCards = useCallback((levelId: GridLevelId) => {
+    const level = GRID_LEVEL_BY_ID[levelId];
+    return buildMemoryDeck(CARD_THEMES, level.pairs, (theme, id) => ({
+      id,
+      value: theme.value,
+      flipped: false,
+      matched: false,
+    }));
   }, []);
 
-  const startGame = useCallback((diff: 'easy' | 'medium' | 'hard') => {
+  const startGame = useCallback((levelId: GridLevelId) => {
     const rate = canStartGame();
     if (!rate.allowed) {
       toast.info('Take a short break', { description: rate.reason });
       return;
     }
-    const config = DIFFICULTIES[diff];
-    setDifficulty(diff);
-    setCards(generateCards(config.size));
+    if (!isGridUnlocked(levelId)) {
+      const prog = getGridProgress(levelId);
+      toast.info('Grid locked', {
+        description: prog
+          ? `Win ${prog.level.label} ${prog.required} times to unlock ${prog.nextLevel?.label}.`
+          : 'Keep playing to unlock this grid.',
+      });
+      return;
+    }
+    const config = GRID_LEVEL_BY_ID[levelId];
+    setGridLevelId(levelId);
+    setCards(generateCards(levelId));
     setFlippedCards([]);
     setMoves(0);
     setMatches(0);
     setScore(0);
     setGameState('playing');
-    toast.success(`Diving into ${config.label}`, {
-      description: 'Match sea creatures. Clear the board to complete the reef.',
-    });
-  }, [generateCards, canStartGame]);
+    resetMismatchCounter();
+    showStartFlavor(levelId);
+  }, [generateCards, canStartGame, isGridUnlocked, getGridProgress, resetMismatchCounter, showStartFlavor]);
 
   const handleWin = useCallback((finalMoves: number) => {
     const baseScore = 1200 - finalMoves * 25;
@@ -133,14 +136,11 @@ export default function OceanMemory() {
 
     setTimeout(() => {
       setShowDolphinWin(false);
-      const pairs = DIFFICULTIES[difficulty].cards;
-      const result = onWin({ moves: finalMoves, pairs, difficulty }, 'ocean');
-      toast.success(`REEF SYNC COMPLETE! +${result.bongaGained} $BONGA`, {
-        description: `+${result.xpGained} XP · ${finalMoves} moves${result.perfect ? ' · PERFECT!' : ''}`,
-        duration: 6000,
-      });
+      const level = GRID_LEVEL_BY_ID[gridLevelId];
+      const result = onWin({ moves: finalMoves, pairs: level.pairs, gridLevelId }, 'ocean');
+      showWinFlavor(result, finalMoves);
     }, 2800);
-  }, [moves, streak, difficulty, onWin]);
+  }, [moves, streak, gridLevelId, onWin, showWinFlavor]);
 
   const flipCard = useCallback((cardId: number) => {
     if (isProcessing || flippedCards.length === 2) return;
@@ -182,6 +182,7 @@ export default function OceanMemory() {
           setIsProcessing(false);
         }, 700);
       } else {
+        onMismatch();
         setTimeout(() => {
           const resetCards = newCards.map((c) =>
             c.id === firstId || c.id === secondId ? { ...c, flipped: false } : c
@@ -192,7 +193,7 @@ export default function OceanMemory() {
         }, 900);
       }
     }
-  }, [flippedCards, cards, moves, matches, isProcessing, handleWin]);
+  }, [flippedCards, cards, moves, matches, isProcessing, handleWin, onMismatch]);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -204,8 +205,8 @@ export default function OceanMemory() {
     return () => window.removeEventListener('keydown', handleKey);
   }, [gameState]);
 
-  const currentConfig = DIFFICULTIES[difficulty];
-  const progress = Math.floor((matches / currentConfig.cards) * 100);
+  const currentConfig = GRID_LEVEL_BY_ID[gridLevelId];
+  const progress = Math.floor((matches / currentConfig.pairs) * 100);
 
   return (
     <div className="ocean-bg min-h-screen text-white selection:bg-teal-500/30 relative">
@@ -313,18 +314,16 @@ export default function OceanMemory() {
               the board and sync the reef.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-3 justify-center mb-12">
-              {Object.entries(DIFFICULTIES).map(([key, config]) => (
-                <button
-                  key={key}
-                  onClick={() => startGame(key as 'easy' | 'medium' | 'hard')}
-                  className="px-10 py-4 rounded-2xl border border-teal-400/40 bg-teal-500/10 hover:border-cyan-300/70 hover:bg-cyan-500/10 hover:shadow-[0_0_24px_rgba(45,212,191,0.2)] transition-all text-lg font-medium"
-                >
-                  {config.label}
-                  <div className="text-xs text-white/40 font-mono mt-0.5">{config.size}×{config.size}</div>
-                </button>
-              ))}
+            <div className="max-w-md mx-auto mb-6">
+              <FlavorTip skin="ocean" accent="#2dd4bf" />
             </div>
+
+            <GridLevelSelector
+              accent={OCEAN_ACCENT}
+              selectedId={gridLevelId}
+              onSelect={setGridLevelId}
+              onStart={startGame}
+            />
 
             <div className="mb-8 max-w-md mx-auto">
               <LiveRadioPlayer />
@@ -334,7 +333,7 @@ export default function OceanMemory() {
               <SkinSwitcher active="ocean" />
             </div>
 
-            <TitleGamificationHub accent={OCEAN_ACCENT} />
+            <TitleGamificationHub accent={OCEAN_ACCENT} skinId="ocean" />
           </div>
         )}
 
@@ -346,7 +345,8 @@ export default function OceanMemory() {
                 <div className="text-4xl font-semibold tracking-tight ocean-sub-glow">GrokSight Memory</div>
               </div>
               <div className="text-right">
-                <div className="font-mono text-sm text-white/50">MOVES {moves}</div>
+                <GridProgressChip levelId={gridLevelId} accentColor="#2dd4bf" />
+                <div className="font-mono text-sm text-white/50 mt-1">MOVES {moves}</div>
                 <div className="text-4xl font-semibold tabular-nums tracking-[-1px] text-teal-300">{score}</div>
               </div>
             </div>
@@ -355,38 +355,43 @@ export default function OceanMemory() {
               <LiveRadioPlayer />
             </div>
 
-            <div className="relative mx-auto max-w-[720px]">
+            <div className="memory-board-wrap relative">
               <div
-                className="grid gap-3 p-5 bg-[#0c4a6e]/55 border border-teal-400/30 rounded-3xl shadow-[0_0_40px_rgba(45,212,191,0.12),inset_0_0_30px_rgba(186,230,253,0.06)]"
-                style={{ gridTemplateColumns: `repeat(${currentConfig.size}, 1fr)` }}
+                className="memory-board grid gap-3 p-5 bg-[#0c4a6e]/55 border border-teal-400/30 rounded-3xl shadow-[0_0_40px_rgba(45,212,191,0.12),inset_0_0_30px_rgba(186,230,253,0.06)]"
+                data-cols={currentConfig.cols}
+                style={{ gridTemplateColumns: `repeat(${currentConfig.cols}, 1fr)` }}
               >
                 {cards.map((card) => {
-                  const theme = CARD_THEMES.find((t) => t.value === card.value)!;
+                  const theme = CARD_THEMES.find((t) => t.value === card.value.split('~')[0])!;
                   return (
-                    <div
+                    <MemoryCard
                       key={card.id}
-                      className={`card ${card.flipped || card.matched ? 'flipped' : ''} ${card.matched ? 'matched' : ''}`}
-                      onClick={() => flipCard(card.id)}
-                    >
-                      <div className="card-inner">
-                        <div className={`card-front ocean-card-front flex items-center justify-center ${cardBackClass}`}>
-                          <span className="text-4xl text-cyan-200/50" style={{ textShadow: '0 0 12px #5eead4' }}>🫧</span>
-                        </div>
-                        <div
-                          className="card-back ocean-card-back ocean-glow flex-col gap-1 text-center"
-                          style={{ borderColor: theme.color, boxShadow: `0 0 22px ${theme.color}55, inset 0 0 18px ${theme.color}22` }}
-                        >
-                          <div className="text-5xl mb-0.5">{theme.emoji}</div>
-                          <div className="text-[10px] font-mono tracking-widest" style={{ color: theme.color }}>{theme.label}</div>
-                        </div>
-                      </div>
-                    </div>
+                      flipped={card.flipped || card.matched}
+                      matched={card.matched}
+                      disabled={isProcessing}
+                      onFlip={() => flipCard(card.id)}
+                      frontClassName={`ocean-card-front flex items-center justify-center ${cardBackClass}`}
+                      backClassName="ocean-card-back ocean-glow flex flex-col items-center justify-center gap-0.5 text-center p-1"
+                      backStyle={{
+                        borderColor: theme.color,
+                        boxShadow: `0 0 22px ${theme.color}55, inset 0 0 18px ${theme.color}22`,
+                      }}
+                      front={
+                        <span className="text-4xl text-cyan-200/50" style={{ textShadow: '0 0 12px #5eead4' }}>🫧</span>
+                      }
+                      back={
+                        <>
+                          <div className="text-5xl leading-none">{theme.emoji}</div>
+                          <div className="memory-card-label" style={{ color: theme.color }}>{theme.label}</div>
+                        </>
+                      }
+                    />
                   );
                 })}
               </div>
 
               <div className="flex justify-between text-xs text-cyan-300/60 mt-3 px-1 font-mono">
-                <div>MATCHES {matches} / {currentConfig.cards}</div>
+                <div>MATCHES {matches} / {currentConfig.pairs}</div>
                 <div>{progress}% REEF SYNC</div>
               </div>
             </div>
@@ -396,7 +401,7 @@ export default function OceanMemory() {
               accent={OCEAN_ACCENT}
               onShopOpen={() => setShopOpen(true)}
               onEnd={() => setGameState('title')}
-              onRestart={() => startGame(difficulty)}
+              onRestart={() => startGame(gridLevelId)}
               endLabel="SURFACE"
               restartLabel={`RESTART ${currentConfig.label}`}
               claimClassName="px-8 py-2.5 text-sm rounded-2xl bg-gradient-to-r from-teal-400 to-cyan-300 text-[#0c4a6e] font-medium disabled:opacity-70"
@@ -453,7 +458,7 @@ export default function OceanMemory() {
         <WinCelebrationFx active={showDolphinWin || gameState === 'won'} />
       </div>
 
-      <BongaShopModal open={shopOpen} onClose={() => setShopOpen(false)} accent={OCEAN_ACCENT} />
+      <BongaShopModal open={shopOpen} onClose={() => setShopOpen(false)} accent={OCEAN_ACCENT} skinId="ocean" />
 
       <div className="text-center text-[10px] text-teal-400/40 pb-10 font-mono tracking-widest relative z-10">
         GROKSIGHT.COM — UNDERWATER OCEAN — POWERED BY GROK SUB AI

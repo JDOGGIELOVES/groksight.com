@@ -5,6 +5,7 @@ import { useGamification } from '@/context/GamificationContext';
 import { BongaShop } from '@/components/gamification/BongaShop';
 import { CARD_BACKS, SECURITY_LIMITS, SHOP_BURN_RATE, getThemeBoostMultiplier } from '@/lib/gamification';
 import type { CardBackId } from '@/lib/gamification';
+import type { SkinId } from '@/lib/gamification/types';
 
 export interface SkinAccent {
   primary: string;
@@ -15,9 +16,10 @@ export interface SkinAccent {
 
 interface TitleGamificationHubProps {
   accent: SkinAccent;
+  skinId?: SkinId;
 }
 
-export function TitleGamificationHub({ accent }: TitleGamificationHubProps) {
+export function TitleGamificationHub({ accent, skinId = 'cosmic' }: TitleGamificationHubProps) {
   const [tab, setTab] = useState<'play' | 'shop' | 'trophies'>('play');
   const {
     state,
@@ -203,7 +205,7 @@ export function TitleGamificationHub({ accent }: TitleGamificationHubProps) {
         </div>
       )}
 
-      {tab === 'shop' && <BongaShop accent={accent} />}
+      {tab === 'shop' && <BongaShop accent={accent} skinId={skinId} />}
 
       {tab === 'trophies' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

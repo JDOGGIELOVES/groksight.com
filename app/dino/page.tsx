@@ -8,8 +8,15 @@ import { SkinSwitcher } from '@/components/SkinSwitcher';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { DinoCardIcon, DinoWinTrex } from '@/components/dino/DinoCardIcon';
+import { GridLevelSelector } from '@/components/gamification/GridLevelSelector';
+import { GridProgressChip } from '@/components/gamification/GridProgressChip';
 import { TitleGamificationHub } from '@/components/gamification/TitleGamificationHub';
 import { useGamification } from '@/context/GamificationContext';
+import { buildMemoryDeck } from '@/lib/game/memoryDeck';
+import { GRID_LEVEL_BY_ID, type GridLevelId } from '@/lib/gamification/gridProgression';
+import { FlavorTip } from '@/components/game/FlavorTip';
+import { MemoryCard } from '@/components/game/MemoryCard';
+import { useMemoryGameFlavor } from '@/hooks/useMemoryGameFlavor';
 import { WalletHeader } from '@/components/wallet/WalletHeader';
 import { BongaShopModal } from '@/components/gamification/BongaShopModal';
 import { GameEndBar } from '@/components/gamification/GameEndBar';
@@ -44,12 +51,6 @@ const CARD_THEMES = [
   { value: 'VOLCANO', label: 'Volcano', color: '#ef4444' },
 ];
 
-const DIFFICULTIES = {
-  easy: { size: 4, cards: 8, label: '4×4 Jungle Trail' },
-  medium: { size: 5, cards: 10, label: '5×5 Fern Grove' },
-  hard: { size: 6, cards: 12, label: '6×6 Volcano Ridge' },
-};
-
 const EMBERS = Array.from({ length: 32 }, (_, i) => ({
   id: i,
   left: `${(i * 3.2) % 100}%`,
@@ -73,10 +74,11 @@ const VOLCANOES = [
 ];
 
 export default function DinoMemory() {
-  const { onWin, cardBackClass, canStartGame } = useGamification();
+  const { onWin, cardBackClass, canStartGame, isGridUnlocked, getGridProgress } = useGamification();
+  const { showStartFlavor, showWinFlavor, onMismatch, resetMismatchCounter } = useMemoryGameFlavor('dino');
 
   const [gameState, setGameState] = useState<'title' | 'playing' | 'won'>('title');
-  const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('easy');
+  const [gridLevelId, setGridLevelId] = useState<GridLevelId>('3x3');
   const [cards, setCards] = useState<Card[]>([]);
   const [flippedCards, setFlippedCards] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
@@ -92,41 +94,42 @@ export default function DinoMemory() {
     localStorage.setItem('gs-preferred-skin', 'dino');
   }, []);
 
-  const generateCards = useCallback((size: number) => {
-    const numPairs = (size * size) / 2;
-    const selectedThemes = [...CARD_THEMES].sort(() => Math.random() - 0.5).slice(0, numPairs);
-
-    const cardPairs = selectedThemes.flatMap((theme, index) => [
-      { id: index * 2, value: theme.value, flipped: false, matched: false },
-      { id: index * 2 + 1, value: theme.value, flipped: false, matched: false },
-    ]);
-
-    for (let i = cardPairs.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [cardPairs[i], cardPairs[j]] = [cardPairs[j], cardPairs[i]];
-    }
-
-    return cardPairs;
+  const generateCards = useCallback((levelId: GridLevelId) => {
+    const level = GRID_LEVEL_BY_ID[levelId];
+    return buildMemoryDeck(CARD_THEMES, level.pairs, (theme, id) => ({
+      id,
+      value: theme.value,
+      flipped: false,
+      matched: false,
+    }));
   }, []);
 
-  const startGame = useCallback((diff: 'easy' | 'medium' | 'hard') => {
+  const startGame = useCallback((levelId: GridLevelId) => {
     const rate = canStartGame();
     if (!rate.allowed) {
       toast.info('Take a short break', { description: rate.reason });
       return;
     }
-    const config = DIFFICULTIES[diff];
-    setDifficulty(diff);
-    setCards(generateCards(config.size));
+    if (!isGridUnlocked(levelId)) {
+      const prog = getGridProgress(levelId);
+      toast.info('Grid locked', {
+        description: prog
+          ? `Win ${prog.level.label} ${prog.required} times to unlock ${prog.nextLevel?.label}.`
+          : 'Keep playing to unlock this grid.',
+      });
+      return;
+    }
+    const config = GRID_LEVEL_BY_ID[levelId];
+    setGridLevelId(levelId);
+    setCards(generateCards(levelId));
     setFlippedCards([]);
     setMoves(0);
     setMatches(0);
     setScore(0);
     setGameState('playing');
-    toast.success(`Entering ${config.label}`, {
-      description: 'Match prehistoric icons. Clear the board to sync the era.',
-    });
-  }, [generateCards, canStartGame]);
+    resetMismatchCounter();
+    showStartFlavor(levelId);
+  }, [generateCards, canStartGame, isGridUnlocked, getGridProgress, resetMismatchCounter, showStartFlavor]);
 
   const handleWin = useCallback((finalMoves: number) => {
     const baseScore = 1200 - finalMoves * 25;
@@ -139,14 +142,11 @@ export default function DinoMemory() {
 
     setTimeout(() => {
       setShowDinoWin(false);
-      const pairs = DIFFICULTIES[difficulty].cards;
-      const result = onWin({ moves: finalMoves, pairs, difficulty }, 'dino');
-      toast.success(`ERA SYNC COMPLETE! +${result.bongaGained} $BONGA`, {
-        description: `+${result.xpGained} XP · ${finalMoves} moves${result.perfect ? ' · PERFECT!' : ''}`,
-        duration: 6000,
-      });
+      const level = GRID_LEVEL_BY_ID[gridLevelId];
+      const result = onWin({ moves: finalMoves, pairs: level.pairs, gridLevelId }, 'dino');
+      showWinFlavor(result, finalMoves);
     }, 2800);
-  }, [moves, streak, difficulty, onWin]);
+  }, [moves, streak, gridLevelId, onWin, showWinFlavor]);
 
   const flipCard = useCallback((cardId: number) => {
     if (isProcessing || flippedCards.length === 2) return;
@@ -188,6 +188,7 @@ export default function DinoMemory() {
           setIsProcessing(false);
         }, 700);
       } else {
+        onMismatch();
         setTimeout(() => {
           const resetCards = newCards.map((c) =>
             c.id === firstId || c.id === secondId ? { ...c, flipped: false } : c
@@ -198,7 +199,7 @@ export default function DinoMemory() {
         }, 900);
       }
     }
-  }, [flippedCards, cards, moves, matches, isProcessing, handleWin]);
+  }, [flippedCards, cards, moves, matches, isProcessing, handleWin, onMismatch]);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -210,8 +211,8 @@ export default function DinoMemory() {
     return () => window.removeEventListener('keydown', handleKey);
   }, [gameState]);
 
-  const currentConfig = DIFFICULTIES[difficulty];
-  const progress = Math.floor((matches / currentConfig.cards) * 100);
+  const currentConfig = GRID_LEVEL_BY_ID[gridLevelId];
+  const progress = Math.floor((matches / currentConfig.pairs) * 100);
 
   return (
     <div className="dino-bg min-h-screen text-white selection:bg-orange-500/30 relative">
@@ -324,18 +325,16 @@ export default function DinoMemory() {
               to complete the board and sync the era.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-3 justify-center mb-12">
-              {Object.entries(DIFFICULTIES).map(([key, config]) => (
-                <button
-                  key={key}
-                  onClick={() => startGame(key as 'easy' | 'medium' | 'hard')}
-                  className="px-10 py-4 rounded-2xl border border-lime-500/40 bg-lime-700/15 hover:border-orange-400/60 hover:bg-orange-600/15 hover:shadow-[0_0_24px_rgba(249,115,22,0.2)] transition-all text-lg font-medium"
-                >
-                  {config.label}
-                  <div className="text-xs text-white/40 font-mono mt-0.5">{config.size}×{config.size}</div>
-                </button>
-              ))}
+            <div className="max-w-md mx-auto mb-6">
+              <FlavorTip skin="dino" accent="#84cc16" />
             </div>
+
+            <GridLevelSelector
+              accent={DINO_ACCENT}
+              selectedId={gridLevelId}
+              onSelect={setGridLevelId}
+              onStart={startGame}
+            />
 
             <div className="mb-8 max-w-md mx-auto">
               <LiveRadioPlayer />
@@ -345,7 +344,7 @@ export default function DinoMemory() {
               <SkinSwitcher active="dino" />
             </div>
 
-            <TitleGamificationHub accent={DINO_ACCENT} />
+            <TitleGamificationHub accent={DINO_ACCENT} skinId="dino" />
           </div>
         )}
 
@@ -357,7 +356,8 @@ export default function DinoMemory() {
                 <div className="text-4xl font-semibold tracking-tight dino-sub-glow">GrokSight Memory</div>
               </div>
               <div className="text-right">
-                <div className="font-mono text-sm text-white/50">MOVES {moves}</div>
+                <GridProgressChip levelId={gridLevelId} accentColor="#84cc16" />
+                <div className="font-mono text-sm text-white/50 mt-1">MOVES {moves}</div>
                 <div className="text-4xl font-semibold tabular-nums tracking-[-1px] text-orange-400">{score}</div>
               </div>
             </div>
@@ -366,40 +366,43 @@ export default function DinoMemory() {
               <LiveRadioPlayer />
             </div>
 
-            <div className="relative mx-auto max-w-[720px]">
+            <div className="memory-board-wrap relative">
               <div
-                className="grid gap-3 p-5 bg-[#1a2e14]/60 border border-lime-600/30 rounded-3xl shadow-[0_0_40px_rgba(249,115,22,0.1),inset_0_0_30px_rgba(132,204,22,0.06)]"
-                style={{ gridTemplateColumns: `repeat(${currentConfig.size}, 1fr)` }}
+                className="memory-board grid gap-3 p-5 bg-[#1a2e14]/60 border border-lime-600/30 rounded-3xl shadow-[0_0_40px_rgba(249,115,22,0.1),inset_0_0_30px_rgba(132,204,22,0.06)]"
+                data-cols={currentConfig.cols}
+                style={{ gridTemplateColumns: `repeat(${currentConfig.cols}, 1fr)` }}
               >
                 {cards.map((card) => {
-                  const theme = CARD_THEMES.find((t) => t.value === card.value)!;
+                  const theme = CARD_THEMES.find((t) => t.value === card.value.split('~')[0])!;
                   return (
-                    <div
+                    <MemoryCard
                       key={card.id}
-                      className={`card ${card.flipped || card.matched ? 'flipped' : ''} ${card.matched ? 'matched' : ''}`}
-                      onClick={() => flipCard(card.id)}
-                    >
-                      <div className="card-inner">
-                        <div className={`card-front dino-card-front flex items-center justify-center ${cardBackClass}`}>
-                          <span className="text-4xl text-lime-300/50" style={{ textShadow: '0 0 12px #84cc16' }}>🦴</span>
-                        </div>
-                        <div
-                          className="card-back dino-card-back dino-glow flex-col gap-1 text-center"
-                          style={{ borderColor: theme.color, boxShadow: `0 0 22px ${theme.color}55, inset 0 0 18px ${theme.color}22` }}
-                        >
-                          <div className="flex items-center justify-center mb-0.5 min-h-[3.5rem]">
-                            <DinoCardIcon type={theme.value} color={theme.color} />
-                          </div>
-                          <div className="text-[10px] font-mono tracking-widest" style={{ color: theme.color }}>{theme.label}</div>
-                        </div>
-                      </div>
-                    </div>
+                      flipped={card.flipped || card.matched}
+                      matched={card.matched}
+                      disabled={isProcessing}
+                      onFlip={() => flipCard(card.id)}
+                      frontClassName={`dino-card-front flex items-center justify-center ${cardBackClass}`}
+                      backClassName="dino-card-back dino-glow flex flex-col items-center justify-center gap-0.5 text-center p-1"
+                      backStyle={{
+                        borderColor: theme.color,
+                        boxShadow: `0 0 22px ${theme.color}55, inset 0 0 18px ${theme.color}22`,
+                      }}
+                      front={
+                        <span className="text-4xl text-lime-300/50" style={{ textShadow: '0 0 12px #84cc16' }}>🦴</span>
+                      }
+                      back={
+                        <>
+                          <DinoCardIcon type={theme.value} color={theme.color} />
+                          <div className="dino-card-label" style={{ color: theme.color }}>{theme.label}</div>
+                        </>
+                      }
+                    />
                   );
                 })}
               </div>
 
               <div className="flex justify-between text-xs text-lime-300/60 mt-3 px-1 font-mono">
-                <div>MATCHES {matches} / {currentConfig.cards}</div>
+                <div>MATCHES {matches} / {currentConfig.pairs}</div>
                 <div>{progress}% ERA SYNC</div>
               </div>
             </div>
@@ -409,7 +412,7 @@ export default function DinoMemory() {
               accent={DINO_ACCENT}
               onShopOpen={() => setShopOpen(true)}
               onEnd={() => setGameState('title')}
-              onRestart={() => startGame(difficulty)}
+              onRestart={() => startGame(gridLevelId)}
               endLabel="EXIT CAMP"
               restartLabel={`RESTART ${currentConfig.label}`}
               claimClassName="px-8 py-2.5 text-sm rounded-2xl bg-gradient-to-r from-lime-500 to-orange-500 text-[#1a2e14] font-medium disabled:opacity-70"
@@ -475,7 +478,7 @@ export default function DinoMemory() {
         <WinCelebrationFx active={showDinoWin || gameState === 'won'} />
       </div>
 
-      <BongaShopModal open={shopOpen} onClose={() => setShopOpen(false)} accent={DINO_ACCENT} />
+      <BongaShopModal open={shopOpen} onClose={() => setShopOpen(false)} accent={DINO_ACCENT} skinId="dino" />
 
       <div className="text-center text-[10px] text-lime-500/40 pb-10 font-mono tracking-widest relative z-10">
         GROKSIGHT.COM — DINO PREHISTORIC — POWERED BY GROK EXPLORER

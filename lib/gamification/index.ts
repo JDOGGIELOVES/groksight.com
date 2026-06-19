@@ -11,3 +11,4 @@ export * from './walletClaim';
 export * from './guestClaim';
 export * from './shop';
 export * from './boosters';
+export * from './gridProgression';

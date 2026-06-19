@@ -47,6 +47,8 @@ const elements = {
   titleAnimalsBarn: document.getElementById('title-animals-barn'),
   titleStreakCount: document.getElementById('title-streak-count'),
   gamiPanel: document.getElementById('gami-panel'),
+  gridProgressPanel: document.getElementById('grid-progress-panel'),
+  flavorTipPanel: document.getElementById('flavor-tip-panel'),
   titleLeaderboard: document.getElementById('title-leaderboard-list'),
   winLeaderboard: document.getElementById('win-leaderboard-list'),
   winOverlay: document.getElementById('win-overlay'),
@@ -87,10 +89,10 @@ function shuffle(array) {
 }
 
 function applyDifficulty() {
-  const { totalWins } = Progress.loadStreak();
-  state.level = Difficulty.getLevel(totalWins);
-  state.gridCols = state.level.gridCols;
-  state.gridRows = state.level.gridRows;
+  state.level = Difficulty.getLevel();
+  state.gridLevelId = state.level.id;
+  state.gridCols = state.level.cols || state.level.gridCols;
+  state.gridRows = state.level.rows || state.level.gridRows;
   state.totalPairs = state.level.pairs;
   state.flipBackDelay = state.level.flipDelay;
   state.fastMatchMs = state.level.fastMatchMs;
@@ -100,12 +102,21 @@ function applyDifficulty() {
 
 function updateLevelBadge() {
   if (!elements.levelBadge || !state.level) return;
-  elements.levelBadge.textContent = `${state.level.emoji} ${state.level.label}`;
+  const prog = typeof GridProgression !== 'undefined' ? GridProgression.getProgress(state.gridLevelId) : null;
+  const hint = prog && prog.nextLevel && !prog.complete
+    ? ` · ${prog.remaining} to ${prog.nextLevel.label}`
+    : '';
+  elements.levelBadge.textContent = `${state.level.emoji} ${state.level.label} · ${state.level.pairsLabel || state.totalPairs + ' pairs'}${hint}`;
   elements.levelBadge.className = `level-badge level-${state.level.id}`;
 }
 
 function createDeck() {
-  const pairs = ANIMALS.slice(0, state.totalPairs);
+  const pairCount = state.totalPairs;
+  const pool = [];
+  for (let i = 0; i < pairCount; i++) {
+    pool.push(ANIMALS[i % ANIMALS.length]);
+  }
+  const pairs = pool;
   const deck = shuffle([...pairs, ...pairs]);
   return deck.map((animal, index) => ({
     id: index,
@@ -172,6 +183,12 @@ function refreshTitleStreak() {
 function refreshGamiPanel() {
   if (typeof Gamification !== 'undefined' && elements.gamiPanel) {
     Gamification.renderTitlePanel(elements.gamiPanel);
+  }
+  if (typeof GridProgression !== 'undefined' && elements.gridProgressPanel) {
+    GridProgression.renderSelector(elements.gridProgressPanel);
+  }
+  if (typeof FarmFlavor !== 'undefined' && elements.flavorTipPanel) {
+    FarmFlavor.mountTipPanel(elements.flavorTipPanel);
   }
 }
 
@@ -303,6 +320,7 @@ function handleMatch(firstId, secondId, card) {
 }
 
 function handleMismatch(firstId, secondId) {
+  if (typeof FarmFlavor !== 'undefined') FarmFlavor.onMismatch();
   state.animalStreak = 0;
   updateAnimalStreakUI();
   setBoardLocked(true);
@@ -350,8 +368,18 @@ function showWin() {
       skin: 'farm',
       moves: state.moves,
       pairs: state.totalPairs,
-      difficulty: state.level?.id || 'beginner',
+      gridLevelId: state.gridLevelId || state.level?.id || '3x3',
     });
+    if (gamiResult?.newlyUnlockedGrid && typeof GridProgression !== 'undefined') {
+      if (elements.gridProgressPanel) GridProgression.renderSelector(elements.gridProgressPanel);
+      if (typeof FarmFlavor !== 'undefined') {
+        const lv = GridProgression.BY_ID[gamiResult.newlyUnlockedGrid];
+        if (lv) {
+          const lore = FarmFlavor.gridUnlockLore(gamiResult.newlyUnlockedGrid, lv);
+          FarmFlavor.showToast(lore.title, lore.sub, 'success');
+        }
+      }
+    }
   }
 
   if (dailyBonus > 0) {
@@ -368,7 +396,12 @@ function showWin() {
   elements.winTitle.textContent = rank.title;
   elements.winRankEmoji.textContent = rank.emoji;
   elements.winRankTier.textContent = rank.rank.toUpperCase();
-  elements.winRankDesc.textContent = rank.desc;
+  if (typeof FarmFlavor !== 'undefined' && gamiResult) {
+    const flavor = FarmFlavor.onWin(gamiResult, state.moves);
+    elements.winRankDesc.textContent = flavor.sub || rank.desc;
+  } else {
+    elements.winRankDesc.textContent = rank.desc;
+  }
   elements.winRankBadge.className = `win-rank-badge rank-${rank.rank}`;
 
   elements.finalMoves.textContent = state.moves;
@@ -444,6 +477,7 @@ async function startGame() {
   renderBoard();
   refreshAnimalsBarn();
   updateStats();
+  if (typeof FarmFlavor !== 'undefined') FarmFlavor.onStart(state.level);
   showScreen('game');
 }
 

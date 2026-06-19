@@ -56,6 +56,7 @@ const Security = (() => {
       unlockedCardBacks: (state.unlockedCardBacks || []).slice().sort(),
       ownedNftIds: (state.ownedNftIds || []).slice().sort(),
       unlockedThemes: (state.unlockedThemes || []).slice().sort(),
+      gridWins: state.gridWins || {},
       winsBySkin: state.winsBySkin || {},
       perfectBySkin: state.perfectBySkin || {},
     });

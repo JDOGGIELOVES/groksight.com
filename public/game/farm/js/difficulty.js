@@ -1,45 +1,12 @@
 /**
- * GrokSight Animal Match — Grid difficulty (4x4 → 6x6)
+ * GrokSight Animal Match — Grid difficulty (delegates to GridProgression)
  */
-
 const Difficulty = (() => {
-  const LEVELS = [
-    {
-      id: 'beginner',
-      gridCols: 4,
-      gridRows: 4,
-      pairs: 8,
-      flipDelay: 900,
-      fastMatchMs: 1800,
-      label: 'Barnyard Beginner',
-      emoji: '🌱',
-    },
-    {
-      id: 'farmer',
-      gridCols: 5,
-      gridRows: 4,
-      pairs: 10,
-      flipDelay: 800,
-      fastMatchMs: 1600,
-      label: 'Happy Farmer',
-      emoji: '🚜',
-    },
-    {
-      id: 'master',
-      gridCols: 6,
-      gridRows: 6,
-      pairs: 18,
-      flipDelay: 700,
-      fastMatchMs: 1400,
-      label: 'Farm Master',
-      emoji: '🏆',
-    },
-  ];
-
-  function getLevel(totalWins = 0) {
-    if (totalWins < 3) return LEVELS[0];
-    if (totalWins < 10) return LEVELS[1];
-    return LEVELS[2];
+  function getLevel() {
+    if (typeof GridProgression !== 'undefined') {
+      return GridProgression.getLevel(GridProgression.getSelectedGridId());
+    }
+    return { id: '4x4', gridCols: 4, gridRows: 4, pairs: 8, flipDelay: 800, fastMatchMs: 1600, label: '4×4', emoji: '🌱' };
   }
 
   function getRankTiers(totalPairs) {
@@ -52,12 +19,14 @@ const Difficulty = (() => {
   }
 
   function applyBoardClass(boardEl, level) {
-    if (!boardEl) return;
+    if (typeof GridProgression !== 'undefined') {
+      GridProgression.applyBoardClass(boardEl, level);
+      return;
+    }
+    if (!boardEl || !level) return;
     boardEl.className = 'game-board';
-    boardEl.classList.add(`grid-${level.gridCols}x${level.gridRows}`);
-    boardEl.style.setProperty('--grid-cols', level.gridCols);
-    boardEl.style.setProperty('--grid-rows', level.gridRows);
+    boardEl.classList.add(`grid-${level.gridCols || level.cols}x${level.gridRows || level.rows}`);
   }
 
-  return { getLevel, getRankTiers, applyBoardClass, LEVELS };
+  return { getLevel, getRankTiers, applyBoardClass, LEVELS: GridProgression?.LEVELS || [] };
 })();

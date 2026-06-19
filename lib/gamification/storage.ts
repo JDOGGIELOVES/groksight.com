@@ -31,6 +31,7 @@ export function createDefaultState(): GamificationState {
     selectedWinAnimation: 'default',
     unlockedThemes: [],
     activeBoosters: {},
+    gridWins: {},
     totalDailyClaims: 0,
   };
 }
@@ -52,6 +53,7 @@ function normalizeState(parsed: Partial<GamificationState>): GamificationState {
     activeBoosters: parsed.activeBoosters ?? {},
     bongaBurned: parsed.bongaBurned ?? 0,
     bongaSpent: parsed.bongaSpent ?? 0,
+    gridWins: parsed.gridWins ?? {},
   };
 }
 

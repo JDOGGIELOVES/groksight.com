@@ -1,7 +1,7 @@
-import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
+import { DEFAULT_METADATA } from "@/lib/site/metadata";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -13,13 +13,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "GrokSight | groksight.com",
-  description: "GrokSight memory games — Cosmic, Farm, Cyberpunk, Ocean, Dino, and Jungle Safari skins. Pick your theme and play with Grok.",
-  icons: {
-    icon: "/favicon.ico",
-  },
-};
+export const metadata = DEFAULT_METADATA;
 
 export default function RootLayout({
   children,

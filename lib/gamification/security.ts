@@ -88,6 +88,7 @@ export function checksumPayload(state: GamificationState): string {
     unlockedCardBacks: [...state.unlockedCardBacks].sort(),
     ownedNftIds: [...state.ownedNftIds].sort(),
     unlockedThemes: [...state.unlockedThemes].sort(),
+    gridWins: state.gridWins,
     winsBySkin: state.winsBySkin,
     perfectBySkin: state.perfectBySkin,
   });

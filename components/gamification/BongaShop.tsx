@@ -13,14 +13,17 @@ import {
   type ShopItemCategory,
   type ShopItemDef,
 } from '@/lib/gamification';
+import type { SkinId } from '@/lib/gamification/types';
+import { getThemeUnlockFlavor } from '@/lib/game/flavorText';
 import type { SkinAccent } from './TitleGamificationHub';
 
 interface BongaShopProps {
   accent: SkinAccent;
   compact?: boolean;
+  skinId?: SkinId;
 }
 
-export function BongaShop({ accent, compact }: BongaShopProps) {
+export function BongaShop({ accent, compact, skinId = 'cosmic' }: BongaShopProps) {
   const [category, setCategory] = useState<ShopItemCategory>('nft');
   const {
     state,
@@ -42,9 +45,11 @@ export function BongaShop({ accent, compact }: BongaShopProps) {
       return;
     }
     const burned = result.burned ?? calcBurnAmount(item.price);
-    toast.success(`Purchased ${item.name}!`, {
-      description: `−${item.price.toLocaleString()} $BONGA · ${burned} burned (${Math.round(SHOP_BURN_RATE * 100)}%)`,
-      duration: 5000,
+    const themeLore = item.category === 'theme' && item.themeId ? getThemeUnlockFlavor(item.themeId) : null;
+    toast.success(themeLore?.title ?? `Purchased ${item.name}!`, {
+      description: themeLore?.description
+        ?? `−${item.price.toLocaleString()} $BONGA · ${burned} burned (${Math.round(SHOP_BURN_RATE * 100)}%)`,
+      duration: themeLore ? 6500 : 5000,
     });
   };
 

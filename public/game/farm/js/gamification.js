@@ -76,6 +76,7 @@ const Gamification = (() => {
       selectedWinAnimation: 'default',
       unlockedThemes: [],
       activeBoosters: {},
+      gridWins: {},
       totalDailyClaims: 0,
     };
   }
@@ -95,6 +96,7 @@ const Gamification = (() => {
       activeBoosters: raw.activeBoosters || {},
       bongaBurned: raw.bongaBurned || 0,
       bongaSpent: raw.bongaSpent || 0,
+    gridWins: raw.gridWins || {},
     };
   }
 
@@ -225,7 +227,7 @@ const Gamification = (() => {
     return { alreadyClaimed: false, streak: s.loginStreak, points, xp, bonga, newAchievements: newIds };
   }
 
-  function recordWin({ skin, moves, pairs, difficulty }) {
+  function recordWin({ skin, moves, pairs, gridLevelId, difficulty }) {
     if (typeof Security !== 'undefined') {
       const rate = Security.canPlayGame();
       if (!rate.allowed) {
@@ -243,7 +245,8 @@ const Gamification = (() => {
 
     const s = loadState();
     const perfect = moves <= pairs;
-    const diffXp = DIFFICULTY_XP[difficulty] || 35;
+    const diffKey = difficulty || (typeof GridProgression !== 'undefined' ? GridProgression.xpTier(pairs) : 'easy');
+    const diffXp = DIFFICULTY_XP[diffKey] || 35;
     const xpGained = Math.floor((diffXp + (perfect ? 45 : 0) + Math.min(30, s.loginStreak * 4)) * themeBoost(s.level));
     const bongaGained = Math.floor(25 + diffXp * 0.5 + (perfect ? 40 : 0));
     s.totalWins += 1;
@@ -255,9 +258,18 @@ const Gamification = (() => {
     s.bongaBalance += bongaGained;
     s.xp += xpGained;
     syncLevelUnlocks(s);
+    let newlyUnlockedGrid = null;
+    if (gridLevelId) {
+      s.gridWins = s.gridWins || {};
+      s.gridWins[gridLevelId] = (s.gridWins[gridLevelId] || 0) + 1;
+      const lv = typeof GridProgression !== 'undefined' ? GridProgression.BY_ID[gridLevelId] : null;
+      if (lv && lv.nextId && lv.winsToUnlockNext != null && s.gridWins[gridLevelId] >= lv.winsToUnlockNext) {
+        newlyUnlockedGrid = lv.nextId;
+      }
+    }
     const newIds = evaluateAchievements(s);
     saveState(s);
-    return { xpGained, bongaGained, perfect, newAchievements: newIds, level: s.level };
+    return { xpGained, bongaGained, perfect, newAchievements: newIds, level: s.level, newlyUnlockedGrid };
   }
 
   function getCardBackClass() {

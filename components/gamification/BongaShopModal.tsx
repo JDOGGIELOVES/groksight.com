@@ -2,15 +2,17 @@
 
 import React from 'react';
 import { BongaShop } from './BongaShop';
+import type { SkinId } from '@/lib/gamification/types';
 import type { SkinAccent } from './TitleGamificationHub';
 
 interface BongaShopModalProps {
   open: boolean;
   onClose: () => void;
   accent: SkinAccent;
+  skinId?: SkinId;
 }
 
-export function BongaShopModal({ open, onClose, accent }: BongaShopModalProps) {
+export function BongaShopModal({ open, onClose, accent, skinId }: BongaShopModalProps) {
   if (!open) return null;
 
   return (
@@ -42,7 +44,7 @@ export function BongaShopModal({ open, onClose, accent }: BongaShopModalProps) {
             Close
           </button>
         </div>
-        <BongaShop accent={accent} compact />
+        <BongaShop accent={accent} compact skinId={skinId} />
       </div>
     </div>
   );

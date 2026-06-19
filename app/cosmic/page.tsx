@@ -12,8 +12,15 @@ import { WinCelebrationFx } from '@/components/gamification/WinCelebrationFx';
 import { Play, Square, Star, Zap, Rocket } from 'lucide-react';
 import Link from 'next/link';
 import { SkinSwitcher } from '@/components/SkinSwitcher';
+import { GridLevelSelector } from '@/components/gamification/GridLevelSelector';
+import { GridProgressChip } from '@/components/gamification/GridProgressChip';
 import { TitleGamificationHub } from '@/components/gamification/TitleGamificationHub';
 import { useGamification } from '@/context/GamificationContext';
+import { buildMemoryDeck } from '@/lib/game/memoryDeck';
+import { GRID_LEVEL_BY_ID, type GridLevelId } from '@/lib/gamification/gridProgression';
+import { FlavorTip } from '@/components/game/FlavorTip';
+import { MemoryCard } from '@/components/game/MemoryCard';
+import { useMemoryGameFlavor } from '@/hooks/useMemoryGameFlavor';
 
 // Types
 interface Card {
@@ -38,12 +45,6 @@ const CARD_THEMES = [
   { value: 'NEBULA', label: 'Nebula', emoji: '☁️', color: '#f9a8d4' },
 ];
 
-const DIFFICULTIES = {
-  easy: { size: 4, cards: 8, label: '4x4 Deep Space' },
-  medium: { size: 5, cards: 10, label: '5x5 Nebula' },
-  hard: { size: 6, cards: 12, label: '6x6 Cosmic Core' },
-};
-
 const COSMIC_ACCENT = {
   primary: '#ff6b00',
   secondary: '#fb923c',
@@ -52,11 +53,12 @@ const COSMIC_ACCENT = {
 };
 
 export default function GrokSightMemory() {
-  const { onWin, cardBackClass, canStartGame } = useGamification();
+  const { onWin, cardBackClass, canStartGame, isGridUnlocked, getGridProgress } = useGamification();
+  const { showStartFlavor, showWinFlavor, onMismatch, resetMismatchCounter } = useMemoryGameFlavor('cosmic');
 
   // Game State
   const [gameState, setGameState] = useState<'title' | 'playing' | 'won'>('title');
-  const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('easy');
+  const [gridLevelId, setGridLevelId] = useState<GridLevelId>('3x3');
   const [cards, setCards] = useState<Card[]>([]);
   const [flippedCards, setFlippedCards] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
@@ -70,47 +72,45 @@ export default function GrokSightMemory() {
   const [shopOpen, setShopOpen] = useState(false);
 
   // Generate Cards
-  const generateCards = useCallback((size: number) => {
-    const numPairs = size * size / 2;
-    const selectedThemes = [...CARD_THEMES].sort(() => Math.random() - 0.5).slice(0, numPairs);
-    
-    const cardPairs = selectedThemes.flatMap((theme, index) => [
-      { id: index * 2, value: theme.value, flipped: false, matched: false },
-      { id: index * 2 + 1, value: theme.value, flipped: false, matched: false },
-    ]);
-
-    // Shuffle
-    for (let i = cardPairs.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [cardPairs[i], cardPairs[j]] = [cardPairs[j], cardPairs[i]];
-    }
-
-    return cardPairs;
+  const generateCards = useCallback((levelId: GridLevelId) => {
+    const level = GRID_LEVEL_BY_ID[levelId];
+    return buildMemoryDeck(CARD_THEMES, level.pairs, (theme, id) => ({
+      id,
+      value: theme.value,
+      flipped: false,
+      matched: false,
+    }));
   }, []);
 
-  // Start New Game
-  const startGame = useCallback((diff: 'easy' | 'medium' | 'hard') => {
+  const startGame = useCallback((levelId: GridLevelId) => {
     const rate = canStartGame();
     if (!rate.allowed) {
       toast.info('Take a short break', { description: rate.reason });
       return;
     }
+    if (!isGridUnlocked(levelId)) {
+      const prog = getGridProgress(levelId);
+      toast.info('Grid locked', {
+        description: prog
+          ? `Win ${prog.level.label} ${prog.required} times to unlock ${prog.nextLevel?.label}.`
+          : 'Keep playing to unlock this grid.',
+      });
+      return;
+    }
 
-    const config = DIFFICULTIES[diff];
-    const newCards = generateCards(config.size);
-    
-    setDifficulty(diff);
+    const config = GRID_LEVEL_BY_ID[levelId];
+    const newCards = generateCards(levelId);
+
+    setGridLevelId(levelId);
     setCards(newCards);
     setFlippedCards([]);
     setMoves(0);
     setMatches(0);
     setScore(0);
     setGameState('playing');
-
-    toast.success(`Entering ${config.label}`, {
-      description: 'Match cosmic icons. Clear the board to claim your rewards.',
-    });
-  }, [generateCards, canStartGame]);
+    resetMismatchCounter();
+    showStartFlavor(levelId);
+  }, [generateCards, canStartGame, isGridUnlocked, getGridProgress, resetMismatchCounter, showStartFlavor]);
 
   // Win Handler + Epic Rocket Animation
   const handleWin = useCallback((finalMoves: number) => {
@@ -124,15 +124,12 @@ export default function GrokSightMemory() {
     setShowRocketLaunch(true);
     setTimeout(() => {
       setShowRocketLaunch(false);
-      const pairs = DIFFICULTIES[difficulty].cards;
-      const result = onWin({ moves: finalMoves, pairs, difficulty }, 'cosmic');
+      const level = GRID_LEVEL_BY_ID[gridLevelId];
+      const result = onWin({ moves: finalMoves, pairs: level.pairs, gridLevelId }, 'cosmic');
 
-      toast.success(`PERFECT COSMIC ALIGNMENT! +${result.bongaGained} $BONGA`, {
-        description: `+${result.xpGained} XP · ${finalMoves} moves${result.perfect ? ' · PERFECT!' : ''}`,
-        duration: 6000,
-      });
+      showWinFlavor(result, finalMoves);
     }, 2650);
-  }, [moves, streak, difficulty, onWin]);
+  }, [moves, streak, gridLevelId, onWin, showWinFlavor]);
 
   // Card Flip Logic
   const flipCard = useCallback((cardId: number) => {
@@ -179,6 +176,7 @@ export default function GrokSightMemory() {
           setIsProcessing(false);
         }, 650);
       } else {
+        onMismatch();
         setTimeout(() => {
           const resetCards = newCards.map(c =>
             c.id === firstId || c.id === secondId ? { ...c, flipped: false } : c
@@ -189,7 +187,7 @@ export default function GrokSightMemory() {
         }, 850);
       }
     }
-  }, [flippedCards, cards, moves, matches, isProcessing, handleWin]);
+  }, [flippedCards, cards, moves, matches, isProcessing, handleWin, onMismatch]);
 
   // Keyboard support
   useEffect(() => {
@@ -204,8 +202,8 @@ export default function GrokSightMemory() {
     return () => window.removeEventListener('keydown', handleKey);
   }, [gameState]);
 
-  const currentConfig = DIFFICULTIES[difficulty];
-  const progress = Math.floor((matches / (currentConfig.cards)) * 100);
+  const currentConfig = GRID_LEVEL_BY_ID[gridLevelId];
+  const progress = Math.floor((matches / currentConfig.pairs) * 100);
 
   return (
     <div className="cosmic-bg min-h-screen text-white selection:bg-orange-500/30">
@@ -306,18 +304,16 @@ export default function GrokSightMemory() {
               </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 justify-center mb-14">
-              {Object.entries(DIFFICULTIES).map(([key, config]) => (
-                <button
-                  key={key}
-                  onClick={() => startGame(key as any)}
-                  className="px-10 py-4 rounded-2xl border border-white/20 hover:border-orange-400/70 hover:bg-white/5 transition-all text-lg font-medium"
-                >
-                  {config.label}
-                  <div className="text-xs text-white/40 font-mono mt-0.5">{config.size}×{config.size}</div>
-                </button>
-              ))}
+            <div className="max-w-md mx-auto mb-6">
+              <FlavorTip skin="cosmic" accent="#ff6b00" />
             </div>
+
+            <GridLevelSelector
+              accent={COSMIC_ACCENT}
+              selectedId={gridLevelId}
+              onSelect={setGridLevelId}
+              onStart={startGame}
+            />
 
             <div className="mb-8 max-w-md mx-auto">
               <LiveRadioPlayer />
@@ -328,7 +324,7 @@ export default function GrokSightMemory() {
               <SkinSwitcher active="cosmic" />
             </div>
 
-            <TitleGamificationHub accent={COSMIC_ACCENT} />
+            <TitleGamificationHub accent={COSMIC_ACCENT} skinId="cosmic" />
           </div>
         )}
 
@@ -342,7 +338,8 @@ export default function GrokSightMemory() {
               </div>
 
               <div className="text-right">
-                <div className="font-mono text-sm text-white/50">MOVES {moves}</div>
+                <GridProgressChip levelId={gridLevelId} accentColor="#fb923c" />
+                <div className="font-mono text-sm text-white/50 mt-1">MOVES {moves}</div>
                 <div className="text-4xl font-semibold tabular-nums tracking-[-1px] text-orange-400">{score}</div>
               </div>
             </div>
@@ -353,36 +350,38 @@ export default function GrokSightMemory() {
             </div>
 
             {/* BOARD */}
-            <div className="relative mx-auto max-w-[720px]">
-              <div 
-                className="grid gap-3 p-5 bg-black/40 border border-white/10 rounded-3xl" 
-                style={{ gridTemplateColumns: `repeat(${currentConfig.size}, 1fr)` }}
+            <div className="memory-board-wrap relative">
+              <div
+                className="memory-board grid gap-3 p-5 bg-black/40 border border-white/10 rounded-3xl"
+                data-cols={currentConfig.cols}
+                style={{ gridTemplateColumns: `repeat(${currentConfig.cols}, 1fr)` }}
               >
                 {cards.map((card) => {
-                  const theme = CARD_THEMES.find(t => t.value === card.value)!;
+                  const theme = CARD_THEMES.find((t) => t.value === card.value.split('~')[0])!;
                   return (
-                    <div
+                    <MemoryCard
                       key={card.id}
-                      className={`card ${card.flipped || card.matched ? 'flipped' : ''} ${card.matched ? 'matched' : ''}`}
-                      onClick={() => flipCard(card.id)}
-                    >
-                      <div className="card-inner">
-                        <div className={`card-front ${cardBackClass}`}>
-                          <div className="text-6xl opacity-40">✧</div>
-                        </div>
-                        <div className="card-back cosmic-glow flex-col gap-1 text-center">
-                          <div className="text-5xl mb-0.5">{theme.emoji}</div>
-                          <div className="text-[10px] font-mono tracking-widest text-white/50">{theme.label}</div>
-                        </div>
-                      </div>
-                    </div>
+                      flipped={card.flipped || card.matched}
+                      matched={card.matched}
+                      disabled={isProcessing}
+                      onFlip={() => flipCard(card.id)}
+                      frontClassName={cardBackClass}
+                      backClassName="cosmic-glow flex flex-col items-center justify-center gap-0.5 text-center p-1"
+                      front={<div className="text-6xl opacity-40">✧</div>}
+                      back={
+                        <>
+                          <div className="text-5xl leading-none">{theme.emoji}</div>
+                          <div className="memory-card-label text-white/50">{theme.label}</div>
+                        </>
+                      }
+                    />
                   );
                 })}
               </div>
 
               {/* Progress */}
               <div className="flex justify-between text-xs text-white/60 mt-3 px-1 font-mono">
-                <div>MATCHES {matches} / {currentConfig.cards}</div>
+                <div>MATCHES {matches} / {currentConfig.pairs}</div>
                 <div>{progress}% COMPLETE</div>
               </div>
             </div>
@@ -392,7 +391,7 @@ export default function GrokSightMemory() {
               accent={COSMIC_ACCENT}
               onShopOpen={() => setShopOpen(true)}
               onEnd={() => setGameState('title')}
-              onRestart={() => startGame(difficulty)}
+              onRestart={() => startGame(gridLevelId)}
               restartLabel={`RESTART ${currentConfig.label}`}
               claimClassName="px-8 py-2.5 text-sm rounded-2xl bg-orange-500 text-black font-medium flex items-center gap-2 disabled:opacity-70"
               onClaimSuccess={() => {
@@ -439,7 +438,7 @@ export default function GrokSightMemory() {
         <WinCelebrationFx active={showRocketLaunch || gameState === 'won'} />
       </div>
 
-      <BongaShopModal open={shopOpen} onClose={() => setShopOpen(false)} accent={COSMIC_ACCENT} />
+      <BongaShopModal open={shopOpen} onClose={() => setShopOpen(false)} accent={COSMIC_ACCENT} skinId="cosmic" />
 
       {/* Footer */}
       <div className="text-center text-[10px] text-white/40 pb-10 font-mono tracking-widest">

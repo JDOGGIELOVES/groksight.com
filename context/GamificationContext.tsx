@@ -25,15 +25,21 @@ import {
   selectCardBack,
   selectWinAnimation,
   xpToNextLevel,
+  GRID_LEVEL_BY_ID,
+  getActiveGridProgress,
+  getGridUnlockProgress,
+  isGridLevelUnlocked,
   type AchievementDef,
   type CardBackId,
   type GamificationState,
+  type GridLevelId,
   type RecordWinInput,
   type ShopItemId,
   type ShopPurchaseResult,
   type SkinId,
   type WinAnimationId,
 } from '@/lib/gamification';
+import { getGridUnlockFlavor, getLevelUpFlavor } from '@/lib/game/flavorText';
 
 interface GamificationContextValue {
   state: GamificationState;
@@ -48,6 +54,9 @@ interface GamificationContextValue {
   setWinAnimation: (id: WinAnimationId) => void;
   purchaseItem: (itemId: ShopItemId) => ShopPurchaseResult;
   isThemeUnlocked: (themeId: SkinId) => boolean;
+  isGridUnlocked: (levelId: GridLevelId) => boolean;
+  getGridProgress: (levelId: GridLevelId) => ReturnType<typeof getGridUnlockProgress>;
+  activeGridProgress: () => ReturnType<typeof getActiveGridProgress>;
   cardBackClass: string;
   winAnimationClass: string;
   boosterSummary: string[];
@@ -117,9 +126,19 @@ export function GamificationProvider({ children }: { children: React.ReactNode }
         return result;
       }
       notifyAchievements(result.newAchievements);
+      if (result.newlyUnlockedGrid) {
+        const next = GRID_LEVEL_BY_ID[result.newlyUnlockedGrid];
+        const lore = getGridUnlockFlavor(skin, result.newlyUnlockedGrid, next);
+        toast.success(lore.title, {
+          description: lore.description,
+          duration: 6500,
+        });
+      }
       if (result.levelUps > 0) {
-        toast.success(`Level up! Now Level ${getGamificationSnapshot().level}`, {
-          description: 'New card backs and theme boosts unlocked.',
+        const lvl = getGamificationSnapshot().level;
+        const lore = getLevelUpFlavor(skin, lvl);
+        toast.success(lore.title, {
+          description: lore.description ?? 'New card backs and theme boosts unlocked.',
           duration: 5000,
         });
       }
@@ -156,6 +175,18 @@ export function GamificationProvider({ children }: { children: React.ReactNode }
     [state]
   );
 
+  const isGridUnlocked = useCallback(
+    (levelId: GridLevelId) => isGridLevelUnlocked(levelId, state),
+    [state]
+  );
+
+  const getGridProgress = useCallback(
+    (levelId: GridLevelId) => getGridUnlockProgress(levelId, state),
+    [state]
+  );
+
+  const activeGridProgress = useCallback(() => getActiveGridProgress(state), [state]);
+
   const value = useMemo(
     () => ({
       state,
@@ -170,6 +201,9 @@ export function GamificationProvider({ children }: { children: React.ReactNode }
       setWinAnimation,
       purchaseItem,
       isThemeUnlocked: checkThemeUnlocked,
+      isGridUnlocked,
+      getGridProgress,
+      activeGridProgress,
       cardBackClass,
       winAnimationClass,
       boosterSummary,
@@ -188,6 +222,9 @@ export function GamificationProvider({ children }: { children: React.ReactNode }
       setWinAnimation,
       purchaseItem,
       checkThemeUnlocked,
+      isGridUnlocked,
+      getGridProgress,
+      activeGridProgress,
       cardBackClass,
       winAnimationClass,
       boosterSummary,

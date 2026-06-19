@@ -6,6 +6,12 @@ import {
   getScoreBongaMultiplier,
   pruneExpiredBoosters,
 } from './boosters';
+import {
+  GRID_LEVEL_BY_ID,
+  recordGridWin,
+  xpTierForPairs,
+  type GridLevelId,
+} from './gridProgression';
 import { cardBacksUnlockedAtLevel, getThemeBoostMultiplier, levelFromXp } from './levels';
 import {
   getDailyRewardBonga,
@@ -165,7 +171,12 @@ export interface RecordWinInput {
   skin: SkinId;
   moves: number;
   pairs: number;
+  gridLevelId: GridLevelId;
   difficulty?: 'easy' | 'medium' | 'hard';
+}
+
+export interface WinResultWithGrid extends WinResult {
+  newlyUnlockedGrid?: GridLevelId;
 }
 
 const DIFFICULTY_XP: Record<string, number> = {
@@ -174,7 +185,7 @@ const DIFFICULTY_XP: Record<string, number> = {
   hard: 80,
 };
 
-export function recordWin(input: RecordWinInput, state?: GamificationState): WinResult {
+export function recordWin(input: RecordWinInput, state?: GamificationState): WinResultWithGrid {
   const rateStatus = canPlayGame();
   if (!rateStatus.allowed) {
     return {
@@ -190,8 +201,11 @@ export function recordWin(input: RecordWinInput, state?: GamificationState): Win
   recordGamePlayed();
 
   const s = state ?? loadGamificationState();
-  const perfect = input.moves <= input.pairs;
-  const diffXp = DIFFICULTY_XP[input.difficulty ?? 'easy'] ?? 35;
+  const gridLevel = GRID_LEVEL_BY_ID[input.gridLevelId];
+  const pairCount = gridLevel?.pairs ?? input.pairs;
+  const perfect = input.moves <= pairCount;
+  const diffKey = input.difficulty ?? xpTierForPairs(pairCount);
+  const diffXp = DIFFICULTY_XP[diffKey] ?? 35;
   const perfectBonus = perfect ? 45 : 0;
   const streakBonus = Math.min(30, s.loginStreak * 4);
   const themeBoost = getThemeBoostMultiplier(s.level);
@@ -215,6 +229,8 @@ export function recordWin(input: RecordWinInput, state?: GamificationState): Win
   s.bongaBalance += bongaGained;
   const levelUps = grantXp(s, xpGained);
 
+  const newlyUnlockedGrid = recordGridWin(input.gridLevelId, s);
+
   const newIds = evaluateAchievements(s);
   const newAchievements = applyAchievementRewards(s, newIds);
   const extraLevelUps = syncLevelUnlocks(s);
@@ -226,6 +242,7 @@ export function recordWin(input: RecordWinInput, state?: GamificationState): Win
     levelUps: levelUps + extraLevelUps,
     newAchievements,
     perfect,
+    newlyUnlockedGrid: newlyUnlockedGrid ?? undefined,
   };
 }
 

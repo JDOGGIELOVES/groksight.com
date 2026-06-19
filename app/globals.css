@@ -50,12 +50,41 @@ body {
   100% { opacity: 1; }
 }
 
-/* Card styles */
+/* Card styles — touch-safe, full-cell hit targets */
 .card {
   width: 100%;
   aspect-ratio: 1;
   perspective: 1000px;
   cursor: pointer;
+  display: block;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  appearance: none;
+  -webkit-appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+  isolation: isolate;
+}
+
+.card:focus-visible {
+  outline: 2px solid rgba(255, 107, 0, 0.75);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+.card.matched,
+.card.card-inactive {
+  cursor: default;
+  pointer-events: none;
 }
 
 .card-inner {
@@ -66,6 +95,7 @@ body {
   transition: transform 0.6s cubic-bezier(0.23, 1, 0.32, 1);
   transform-style: preserve-3d;
   border-radius: 12px;
+  pointer-events: none;
 }
 
 .card.flipped .card-inner {
@@ -74,6 +104,7 @@ body {
 
 .card-front, .card-back {
   position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   backface-visibility: hidden;
@@ -84,6 +115,122 @@ body {
   font-size: 2.5rem;
   border: 2px solid rgba(255, 107, 0, 0.3);
   background: rgba(15, 23, 42, 0.95);
+  overflow: hidden;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+/* Memory board — larger cards on mobile via tighter gap/padding */
+.memory-board-wrap {
+  width: 100%;
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.memory-board {
+  width: 100%;
+  container-type: inline-size;
+}
+
+.memory-card-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  max-height: 72%;
+}
+
+.memory-card-icon-wrap .text-5xl,
+.memory-card-icon-wrap > span {
+  font-size: clamp(1.25rem, 12cqi, 3rem);
+  line-height: 1;
+}
+
+.dino-card-art,
+.safari-card-art,
+.memory-card-art {
+  width: 68%;
+  height: auto;
+  max-height: 58%;
+  flex: 0 1 auto;
+  object-fit: contain;
+}
+
+.dino-card-label,
+.memory-card-label {
+  font-size: clamp(6px, 2.4cqi, 10px);
+  font-family: var(--font-mono);
+  letter-spacing: 0.12em;
+  line-height: 1.1;
+  flex-shrink: 0;
+  max-width: 95%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .memory-board-wrap {
+    width: calc(100vw - 0.75rem);
+    max-width: none;
+    position: relative;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .memory-board {
+    padding: 0.5rem !important;
+    gap: 0.4rem !important;
+    border-radius: 1.25rem !important;
+  }
+
+  .memory-board[data-cols='4'] {
+    gap: 0.35rem !important;
+    padding: 0.45rem !important;
+  }
+
+  .memory-board[data-cols='5'] {
+    gap: 0.3rem !important;
+    padding: 0.4rem !important;
+  }
+
+  .memory-board[data-cols='6'] {
+    gap: 0.25rem !important;
+    padding: 0.35rem !important;
+  }
+
+  .memory-board[data-cols='7'] {
+    gap: 0.2rem !important;
+    padding: 0.3rem !important;
+  }
+
+  .memory-board[data-cols='8'] {
+    gap: 0.15rem !important;
+    padding: 0.25rem !important;
+  }
+
+  .card-front,
+  .card-back {
+    border-radius: 8px;
+    border-width: 1.5px;
+  }
+
+  .card-inner {
+    border-radius: 8px;
+  }
+}
+
+@media (max-width: 380px) {
+  .memory-board[data-cols='5'],
+  .memory-board[data-cols='6'],
+  .memory-board[data-cols='7'],
+  .memory-board[data-cols='8'] {
+    gap: 0.12rem !important;
+    padding: 0.2rem !important;
+  }
 }
 
 .card-back {
