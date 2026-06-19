@@ -1,0 +1,94 @@
+"use client";
+
+import Link from "next/link";
+
+export type SkinId = "cosmic" | "farm" | "cyberpunk";
+
+const SKINS = [
+  {
+    id: "cosmic" as const,
+    href: "/cosmic",
+    emoji: "🚀",
+    name: "SpaceX Cosmic",
+    tag: "Deep space · orange glow",
+    activeClass: "border-orange-400/60 bg-orange-500/10 shadow-[0_0_20px_rgba(255,107,0,0.15)]",
+  },
+  {
+    id: "farm" as const,
+    href: "/game/farm",
+    emoji: "🐄",
+    name: "Farm Animals",
+    tag: "Sunny barnyard · animal sounds",
+    activeClass: "border-green-400/60 bg-green-500/10 shadow-[0_0_20px_rgba(74,222,128,0.12)]",
+  },
+  {
+    id: "cyberpunk" as const,
+    href: "/cyberpunk",
+    emoji: "🌃",
+    name: "Cyberpunk Neon",
+    tag: "Rain · synth · neon city",
+    activeClass: "border-fuchsia-400/60 bg-fuchsia-500/10 shadow-[0_0_24px_rgba(255,45,149,0.2)]",
+  },
+];
+
+interface Props {
+  active: SkinId;
+  variant?: "dark" | "light";
+}
+
+export function SkinSwitcher({ active, variant = "dark" }: Props) {
+  const remember = (id: string) => {
+    localStorage.setItem("gs-preferred-skin", id);
+  };
+
+  const labelClass = variant === "dark" ? "text-white/45" : "text-slate-600";
+  const baseClass =
+    variant === "dark"
+      ? "border-white/10 bg-black/40 hover:border-white/25"
+      : "border-slate-300 bg-white/80 hover:border-slate-400";
+
+  return (
+    <div className="w-full max-w-2xl mx-auto">
+      <p className={`text-[10px] font-mono tracking-[0.35em] uppercase mb-3 ${labelClass}`}>
+        Choose your skin
+      </p>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        {SKINS.map((skin) => {
+          const isActive = skin.id === active;
+          return (
+            <Link
+              key={skin.id}
+              href={skin.href}
+              onClick={() => remember(skin.id)}
+              className={`rounded-2xl border p-4 text-left transition-all duration-300 ${
+                isActive ? skin.activeClass : baseClass
+              } ${isActive ? "pointer-events-none" : "hover:scale-[1.02]"}`}
+              aria-current={isActive ? "page" : undefined}
+            >
+              <span className="text-2xl">{skin.emoji}</span>
+              <div
+                className={`mt-2 font-semibold text-sm ${
+                  variant === "dark" ? "text-white" : "text-slate-900"
+                }`}
+              >
+                {skin.name}
+              </div>
+              <div
+                className={`text-[11px] mt-0.5 ${
+                  variant === "dark" ? "text-white/50" : "text-slate-500"
+                }`}
+              >
+                {skin.tag}
+              </div>
+              {isActive && (
+                <div className="text-[10px] font-mono mt-2 text-cyan-300/90 tracking-widest">
+                  ● ACTIVE
+                </div>
+              )}
+            </Link>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

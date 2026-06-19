@@ -24,9 +24,21 @@ const SKINS = [
     subtitle: "Sunny Farmyard",
     description:
       "Match cute farm animals with real sounds. Farm House Radio, Animal Streaks, and Grok the friendly farmer.",
-    badge: "New Skin",
+    badge: "Farm",
     accent: "from-green-400/25 to-sky-300/25",
     border: "hover:border-green-400/60",
+  },
+  {
+    id: "cyberpunk",
+    href: "/cyberpunk",
+    emoji: "🌃",
+    title: "Cyberpunk Neon",
+    subtitle: "Rain · Synth · Neon City",
+    description:
+      "Match holographic icons in a rainy megacity. Synth whooshes, digital beeps, cyber hums, and flying-car victories.",
+    badge: "New Skin",
+    accent: "from-fuchsia-500/25 via-purple-600/20 to-cyan-400/20",
+    border: "hover:border-fuchsia-400/60",
   },
 ] as const;
 
@@ -59,7 +71,7 @@ export default function SkinHub() {
             Grok<span className="text-orange-400">Sight</span>
           </h1>
           <p className="text-lg md:text-xl text-white/70 max-w-xl mx-auto">
-            Pick your skin — cosmic deep space or sunny farmyard. Same Grok, different vibe.
+            Pick your skin — cosmic void, sunny farm, or neon cybercity. Same Grok, different vibe.
           </p>
         </div>
 
@@ -75,7 +87,7 @@ export default function SkinHub() {
           </div>
         )}
 
-        <div className="grid md:grid-cols-2 gap-5 md:gap-6">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
           {SKINS.map((skin) => (
             <Link
               key={skin.id}

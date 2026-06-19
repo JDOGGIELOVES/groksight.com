@@ -6,6 +6,10 @@
   --xai-orange: #ff6b00;
   --cosmic-purple: #6b46c1;
   --star-white: #f0f4ff;
+  --neon-pink: #ff2d95;
+  --neon-cyan: #00f5ff;
+  --neon-purple: #b026ff;
+  --neon-orange: #ff6b2b;
 }
 
 body {
@@ -173,4 +177,184 @@ body {
 .wallet-btn:hover {
   background: rgba(255, 107, 0, 0.1);
   border-color: #ff6b00;
+}
+
+/* ── Cyberpunk Neon City skin ── */
+.cyber-bg {
+  background: linear-gradient(180deg, #0a0014 0%, #12001f 35%, #1a0030 70%, #0d0018 100%);
+  position: relative;
+  overflow: hidden;
+}
+
+.cyber-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 20% 100%, rgba(255, 45, 149, 0.15) 0%, transparent 55%),
+    radial-gradient(ellipse 60% 40% at 80% 90%, rgba(0, 245, 255, 0.12) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 30% at 50% 20%, rgba(176, 38, 255, 0.1) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.cyber-skyline {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 38vh;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    linear-gradient(0deg, rgba(10, 0, 20, 0.95) 0%, transparent 100%),
+    repeating-linear-gradient(90deg,
+      transparent 0px, transparent 40px,
+      rgba(0, 245, 255, 0.03) 40px, rgba(0, 245, 255, 0.03) 41px);
+}
+
+.cyber-building {
+  position: absolute;
+  bottom: 0;
+  background: linear-gradient(180deg, #1a0a2e 0%, #0a0014 100%);
+  border-top: 1px solid rgba(0, 245, 255, 0.2);
+}
+
+.cyber-rain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.cyber-rain-drop {
+  position: absolute;
+  width: 1px;
+  height: 80px;
+  background: linear-gradient(180deg, transparent, rgba(0, 245, 255, 0.35), transparent);
+  animation: cyber-rain-fall linear infinite;
+}
+
+@keyframes cyber-rain-fall {
+  0% { transform: translateY(-100px); opacity: 0; }
+  10% { opacity: 0.7; }
+  100% { transform: translateY(100vh); opacity: 0; }
+}
+
+.cyber-scanlines {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.12) 2px,
+    rgba(0, 0, 0, 0.12) 4px
+  );
+  opacity: 0.35;
+}
+
+.cyber-grid-floor {
+  position: fixed;
+  bottom: 0;
+  left: -50%;
+  right: -50%;
+  height: 45vh;
+  transform: perspective(400px) rotateX(68deg);
+  background:
+    linear-gradient(90deg, rgba(255, 45, 149, 0.4) 1px, transparent 1px),
+    linear-gradient(rgba(0, 245, 255, 0.35) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(180deg, transparent 0%, black 40%, black 100%);
+  opacity: 0.25;
+  pointer-events: none;
+  z-index: 0;
+  animation: cyber-grid-pulse 4s ease-in-out infinite alternate;
+}
+
+@keyframes cyber-grid-pulse {
+  from { opacity: 0.18; }
+  to { opacity: 0.32; }
+}
+
+.cyber-neon-sign {
+  text-shadow:
+    0 0 7px var(--neon-pink),
+    0 0 20px var(--neon-pink),
+    0 0 40px rgba(255, 45, 149, 0.5);
+  animation: neon-flicker 3s infinite alternate;
+}
+
+.cyber-neon-cyan {
+  text-shadow:
+    0 0 7px var(--neon-cyan),
+    0 0 18px var(--neon-cyan);
+}
+
+@keyframes neon-flicker {
+  0%, 95%, 100% { opacity: 1; }
+  96% { opacity: 0.85; }
+  97% { opacity: 1; }
+  98% { opacity: 0.7; }
+}
+
+.cyber-card-front {
+  background: linear-gradient(145deg, #1a0a28 0%, #0d0518 100%) !important;
+  border: 2px solid rgba(0, 245, 255, 0.35) !important;
+  box-shadow: inset 0 0 20px rgba(0, 245, 255, 0.08);
+}
+
+.cyber-card-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(145deg, #1f0d35 0%, #120820 50%, #0a0414 100%) !important;
+  border: 2px solid var(--neon-pink) !important;
+  box-shadow:
+    0 0 20px rgba(255, 45, 149, 0.35),
+    inset 0 0 24px rgba(176, 38, 255, 0.15) !important;
+}
+
+.cyber-glow {
+  transition: all 0.35s ease;
+}
+
+.card:hover .cyber-glow {
+  box-shadow:
+    0 0 28px rgba(0, 245, 255, 0.5),
+    inset 0 0 20px rgba(255, 45, 149, 0.2) !important;
+}
+
+.card.matched .cyber-card-back {
+  border-color: var(--neon-cyan) !important;
+  box-shadow:
+    0 0 35px rgba(0, 245, 255, 0.6),
+    inset 0 0 20px rgba(0, 245, 255, 0.2) !important;
+}
+
+.cyber-holo-text {
+  background: linear-gradient(90deg, var(--neon-cyan), var(--neon-pink), var(--neon-purple));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.cyber-win-flycar {
+  filter: drop-shadow(0 0 24px var(--neon-cyan)) drop-shadow(0 0 40px var(--neon-pink));
+}
+
+.cyber-digital-rain {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 120px;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: rgba(0, 245, 255, 0.15);
+  overflow: hidden;
+  writing-mode: vertical-rl;
+  letter-spacing: 0.2em;
 }

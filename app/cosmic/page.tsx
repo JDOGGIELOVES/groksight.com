@@ -9,6 +9,7 @@ import { Connection, PublicKey, Transaction, SystemProgram, LAMPORTS_PER_SOL } f
 import { toast } from 'sonner';
 import { Play, Square, Star, Zap, Rocket } from 'lucide-react';
 import Link from 'next/link';
+import { SkinSwitcher } from '@/components/SkinSwitcher';
 
 // Types
 interface Card {
@@ -508,7 +509,15 @@ export default function GrokSightMemory() {
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-500/10 border border-green-400/30 text-xs text-green-300 hover:bg-green-500/20 transition"
               title="Switch to Farm skin"
             >
-              🌾 Farm Skin
+              🌾 Farm
+            </Link>
+            <Link
+              href="/cyberpunk"
+              onClick={() => localStorage.setItem('gs-preferred-skin', 'cyberpunk')}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-fuchsia-500/10 border border-fuchsia-400/30 text-xs text-fuchsia-300 hover:bg-fuchsia-500/20 transition"
+              title="Switch to Cyberpunk skin"
+            >
+              🌃 Cyber
             </Link>
             <Link
               href="/"
@@ -562,6 +571,10 @@ export default function GrokSightMemory() {
             </div>
 
             {/* Retention / Stats */}
+            <div className="mb-14">
+              <SkinSwitcher active="cosmic" />
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto text-left">
               <div onClick={claimDailyProbe} className="cursor-pointer group p-5 border border-white/10 hover:border-orange-400/50 rounded-2xl bg-black/30 transition-all">
                 <div className="text-orange-400 text-xs tracking-widest">DAILY FREE PROBES</div>
