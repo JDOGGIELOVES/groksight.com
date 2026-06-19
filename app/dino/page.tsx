@@ -9,6 +9,7 @@ import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import { Connection, PublicKey, Transaction, SystemProgram, LAMPORTS_PER_SOL } from '@solana/web3.js';
 import { toast } from 'sonner';
 import Link from 'next/link';
+import { DinoCardIcon, DinoWinTrex } from '@/components/dino/DinoCardIcon';
 
 interface Card {
   id: number;
@@ -31,18 +32,18 @@ interface WalletState {
 }
 
 const CARD_THEMES = [
-  { value: 'GROK', label: 'Grok Explorer', emoji: '🤖', color: '#f97316' },
-  { value: 'TREX', label: 'T-Rex', emoji: '🦖', color: '#ea580c' },
-  { value: 'TRICERA', label: 'Triceratops', emoji: '🦬', color: '#84cc16' },
-  { value: 'RAPTOR', label: 'Velociraptor', emoji: '🦎', color: '#a3e635' },
-  { value: 'STEGO', label: 'Stegosaurus', emoji: '🌴', color: '#65a30d' },
-  { value: 'PTERO', label: 'Pterodactyl', emoji: '🦅', color: '#38bdf8' },
-  { value: 'BRACHIO', label: 'Brachiosaurus', emoji: '🦕', color: '#4ade80' },
-  { value: 'ANKYLO', label: 'Ankylosaurus', emoji: '🛡️', color: '#78716c' },
-  { value: 'SPINO', label: 'Spinosaurus', emoji: '🦈', color: '#0ea5e9' },
-  { value: 'FOSSIL', label: 'Fossil', emoji: '🦴', color: '#d6d3d1' },
-  { value: 'FERN', label: 'Jungle Fern', emoji: '🌿', color: '#22c55e' },
-  { value: 'VOLCANO', label: 'Volcano', emoji: '🌋', color: '#ef4444' },
+  { value: 'GROK', label: 'Grok Explorer', color: '#f97316' },
+  { value: 'TREX', label: 'T-Rex', color: '#ea580c' },
+  { value: 'TRICERA', label: 'Triceratops', color: '#84cc16' },
+  { value: 'RAPTOR', label: 'Velociraptor', color: '#a3e635' },
+  { value: 'STEGO', label: 'Stegosaurus', color: '#65a30d' },
+  { value: 'PTERO', label: 'Pterodactyl', color: '#38bdf8' },
+  { value: 'BRACHIO', label: 'Brachiosaurus', color: '#4ade80' },
+  { value: 'ANKYLO', label: 'Ankylosaurus', color: '#78716c' },
+  { value: 'SPINO', label: 'Spinosaurus', color: '#0ea5e9' },
+  { value: 'FOSSIL', label: 'Fossil', color: '#d6d3d1' },
+  { value: 'FERN', label: 'Jungle Fern', color: '#22c55e' },
+  { value: 'VOLCANO', label: 'Volcano', color: '#ef4444' },
 ];
 
 const SOUND_LAYERS = [
@@ -630,7 +631,9 @@ export default function DinoMemory() {
                           className="card-back dino-card-back dino-glow flex-col gap-1 text-center"
                           style={{ borderColor: theme.color, boxShadow: `0 0 22px ${theme.color}55, inset 0 0 18px ${theme.color}22` }}
                         >
-                          <div className="text-5xl mb-0.5">{theme.emoji}</div>
+                          <div className="flex items-center justify-center mb-0.5 min-h-[3.5rem]">
+                            <DinoCardIcon type={theme.value} color={theme.color} />
+                          </div>
                           <div className="text-[10px] font-mono tracking-widest" style={{ color: theme.color }}>{theme.label}</div>
                         </div>
                       </div>
@@ -666,12 +669,12 @@ export default function DinoMemory() {
             <div className="rocket-container">
               <div className="relative">
                 <motion.div
-                  className="text-[100px] dino-win-trex"
+                  className="dino-win-trex"
                   initial={{ y: 80, x: -30, scale: 0.75 }}
                   animate={{ y: -300, x: 60, scale: 1.1 }}
                   transition={{ duration: 2.5, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  🦖
+                  <DinoWinTrex className="w-28 h-28" />
                 </motion.div>
                 <motion.div
                   className="absolute text-5xl dino-win-trex"
@@ -683,13 +686,13 @@ export default function DinoMemory() {
                   🤖
                 </motion.div>
                 <motion.div
-                  className="absolute text-4xl"
+                  className="absolute"
                   style={{ right: '20%', bottom: 0 }}
                   initial={{ y: 30, x: 0 }}
                   animate={{ y: -200, x: -40 }}
                   transition={{ duration: 2.4, ease: 'easeOut', delay: 0.2 }}
                 >
-                  🦅
+                  <DinoCardIcon type="PTERO" color="#38bdf8" className="w-16 h-16" />
                 </motion.div>
                 <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 text-5xl text-orange-400" style={{ textShadow: '0 0 20px #f97316' }}>🔥</div>
                 {Array.from({ length: 30 }).map((_, i) => (
