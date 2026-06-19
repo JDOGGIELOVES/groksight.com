@@ -36,9 +36,21 @@ const SKINS = [
     subtitle: "Rain · Synth · Neon City",
     description:
       "Match holographic icons in a rainy megacity. Synth whooshes, digital beeps, cyber hums, and flying-car victories.",
-    badge: "New Skin",
+    badge: "Neon",
     accent: "from-fuchsia-500/25 via-purple-600/20 to-cyan-400/20",
     border: "hover:border-fuchsia-400/60",
+  },
+  {
+    id: "ocean",
+    href: "/ocean",
+    emoji: "🐠",
+    title: "Underwater Ocean",
+    subtitle: "Reefs · Bubbles · Whales",
+    description:
+      "Match sea creatures in calm coral reefs. Gentle bubbles, whale songs, wave layers, and dolphin victories with Grok Sub AI.",
+    badge: "New Skin",
+    accent: "from-teal-500/25 via-cyan-500/20 to-pink-400/15",
+    border: "hover:border-teal-400/60",
   },
 ] as const;
 
@@ -71,7 +83,7 @@ export default function SkinHub() {
             Grok<span className="text-orange-400">Sight</span>
           </h1>
           <p className="text-lg md:text-xl text-white/70 max-w-xl mx-auto">
-            Pick your skin — cosmic void, sunny farm, or neon cybercity. Same Grok, different vibe.
+            Pick your skin — cosmic void, sunny farm, neon cybercity, or calm ocean depths. Same Grok, different vibe.
           </p>
         </div>
 
@@ -87,7 +99,7 @@ export default function SkinHub() {
           </div>
         )}
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5 md:gap-6">
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6 max-w-6xl mx-auto">
           {SKINS.map((skin) => (
             <Link
               key={skin.id}

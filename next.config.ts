@@ -18,6 +18,11 @@ const nextConfig: NextConfig = {
         destination: "/cyberpunk",
         permanent: false,
       },
+      {
+        source: "/underwater",
+        destination: "/ocean",
+        permanent: false,
+      },
     ];
   },
 };

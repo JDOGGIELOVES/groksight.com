@@ -358,3 +358,135 @@ body {
   writing-mode: vertical-rl;
   letter-spacing: 0.2em;
 }
+
+/* ── Underwater Ocean skin ── */
+.ocean-bg {
+  background: linear-gradient(180deg, #0c4a6e 0%, #075985 18%, #0369a1 40%, #0e7490 65%, #134e4a 100%);
+  position: relative;
+  overflow: hidden;
+  min-height: 100vh;
+}
+
+.ocean-rays {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    linear-gradient(180deg, rgba(186, 230, 253, 0.35) 0%, rgba(56, 189, 248, 0.08) 25%, transparent 55%),
+    conic-gradient(from 200deg at 30% -10%, rgba(255, 255, 255, 0.12) 0deg, transparent 40deg, transparent 360deg),
+    conic-gradient(from 160deg at 70% -5%, rgba(255, 255, 255, 0.1) 0deg, transparent 35deg, transparent 360deg);
+  animation: ocean-rays-shimmer 8s ease-in-out infinite alternate;
+}
+
+@keyframes ocean-rays-shimmer {
+  from { opacity: 0.7; }
+  to { opacity: 1; }
+}
+
+.ocean-bubbles {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.ocean-bubble {
+  position: absolute;
+  bottom: -40px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.55), rgba(186, 230, 253, 0.15));
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  animation: ocean-bubble-rise linear infinite;
+}
+
+@keyframes ocean-bubble-rise {
+  0% { transform: translateY(0) translateX(0) scale(0.6); opacity: 0; }
+  8% { opacity: 0.75; }
+  50% { transform: translateY(-50vh) translateX(12px) scale(1); }
+  100% { transform: translateY(-105vh) translateX(-8px) scale(0.85); opacity: 0; }
+}
+
+.ocean-reef {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 22vh;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 30% 80% at 15% 100%, rgba(244, 114, 182, 0.45) 0%, transparent 70%),
+    radial-gradient(ellipse 25% 70% at 35% 100%, rgba(45, 212, 191, 0.5) 0%, transparent 65%),
+    radial-gradient(ellipse 28% 75% at 55% 100%, rgba(250, 204, 21, 0.35) 0%, transparent 68%),
+    radial-gradient(ellipse 22% 65% at 75% 100%, rgba(167, 139, 250, 0.4) 0%, transparent 60%),
+    radial-gradient(ellipse 20% 60% at 90% 100%, rgba(34, 211, 238, 0.45) 0%, transparent 55%),
+    linear-gradient(0deg, rgba(15, 118, 110, 0.5) 0%, transparent 100%);
+}
+
+.ocean-kelp {
+  position: fixed;
+  bottom: 0;
+  width: 8px;
+  height: 18vh;
+  background: linear-gradient(180deg, #2dd4bf 0%, #0f766e 60%, #134e4a 100%);
+  border-radius: 50% 50% 0 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.5;
+  transform-origin: bottom center;
+  animation: ocean-kelp-sway 4s ease-in-out infinite alternate;
+}
+
+@keyframes ocean-kelp-sway {
+  from { transform: rotate(-6deg); }
+  to { transform: rotate(8deg); }
+}
+
+.ocean-card-front {
+  background: linear-gradient(145deg, rgba(8, 145, 178, 0.5) 0%, rgba(15, 118, 110, 0.65) 100%) !important;
+  border: 2px solid rgba(186, 230, 253, 0.45) !important;
+  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.12);
+}
+
+.ocean-card-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(145deg, rgba(6, 78, 99, 0.85) 0%, rgba(19, 78, 74, 0.9) 100%) !important;
+  border: 2px solid rgba(45, 212, 191, 0.55) !important;
+  box-shadow:
+    0 0 18px rgba(34, 211, 238, 0.25),
+    inset 0 0 20px rgba(255, 255, 255, 0.08) !important;
+}
+
+.ocean-glow {
+  transition: all 0.4s ease;
+}
+
+.card:hover .ocean-glow {
+  box-shadow:
+    0 0 24px rgba(250, 204, 21, 0.35),
+    inset 0 0 16px rgba(255, 255, 255, 0.15) !important;
+}
+
+.card.matched .ocean-card-back {
+  border-color: #fde047 !important;
+  box-shadow:
+    0 0 30px rgba(253, 224, 71, 0.45),
+    inset 0 0 18px rgba(255, 255, 255, 0.2) !important;
+}
+
+.ocean-title-text {
+  background: linear-gradient(90deg, #bae6fd, #5eead4, #fde68a, #f9a8d4);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ocean-sub-glow {
+  text-shadow: 0 0 20px rgba(94, 234, 212, 0.5);
+}
+
+.ocean-win-dolphin {
+  filter: drop-shadow(0 0 20px rgba(56, 189, 248, 0.7)) drop-shadow(0 0 35px rgba(45, 212, 191, 0.5));
+}

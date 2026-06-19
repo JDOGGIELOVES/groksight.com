@@ -520,6 +520,14 @@ export default function GrokSightMemory() {
               🌃 Cyber
             </Link>
             <Link
+              href="/ocean"
+              onClick={() => localStorage.setItem('gs-preferred-skin', 'ocean')}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-teal-500/10 border border-teal-400/30 text-xs text-teal-200 hover:bg-teal-500/20 transition"
+              title="Switch to Ocean skin"
+            >
+              🐠 Ocean
+            </Link>
+            <Link
               href="/"
               className="hidden md:inline-flex px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs text-white/60 hover:bg-white/10 transition"
             >

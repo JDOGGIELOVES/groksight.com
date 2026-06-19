@@ -290,6 +290,17 @@ body {
   transform: scale(1.03);
 }
 
+.btn-skin-ocean {
+  background: rgba(12, 74, 110, 0.9);
+  color: #5eead4;
+  border-color: rgba(45, 212, 191, 0.45);
+}
+
+.btn-skin-ocean:hover {
+  background: rgba(7, 89, 133, 0.95);
+  transform: scale(1.03);
+}
+
 .skin-hint {
   font-size: 0.8rem;
   color: var(--text-muted);

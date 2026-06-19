@@ -2,16 +2,17 @@
 
 import Link from "next/link";
 
-export type SkinId = "cosmic" | "farm" | "cyberpunk";
+export type SkinId = "cosmic" | "farm" | "cyberpunk" | "ocean";
 
 const SKINS = [
   {
     id: "cosmic" as const,
     href: "/cosmic",
     emoji: "🚀",
-    name: "SpaceX Cosmic",
+    name: "Cosmic SpaceX",
     tag: "Deep space · orange glow",
     activeClass: "border-orange-400/60 bg-orange-500/10 shadow-[0_0_20px_rgba(255,107,0,0.15)]",
+    activeLabel: "text-orange-300/90",
   },
   {
     id: "farm" as const,
@@ -20,6 +21,7 @@ const SKINS = [
     name: "Farm Animals",
     tag: "Sunny barnyard · animal sounds",
     activeClass: "border-green-400/60 bg-green-500/10 shadow-[0_0_20px_rgba(74,222,128,0.12)]",
+    activeLabel: "text-green-300/90",
   },
   {
     id: "cyberpunk" as const,
@@ -28,6 +30,16 @@ const SKINS = [
     name: "Cyberpunk Neon",
     tag: "Rain · synth · neon city",
     activeClass: "border-fuchsia-400/60 bg-fuchsia-500/10 shadow-[0_0_24px_rgba(255,45,149,0.2)]",
+    activeLabel: "text-fuchsia-300/90",
+  },
+  {
+    id: "ocean" as const,
+    href: "/ocean",
+    emoji: "🐠",
+    name: "Underwater Ocean",
+    tag: "Calm reefs · bubbles · whales",
+    activeClass: "border-teal-400/60 bg-teal-500/10 shadow-[0_0_24px_rgba(45,212,191,0.18)]",
+    activeLabel: "text-teal-200/90",
   },
 ];
 
@@ -48,11 +60,11 @@ export function SkinSwitcher({ active, variant = "dark" }: Props) {
       : "border-slate-300 bg-white/80 hover:border-slate-400";
 
   return (
-    <div className="w-full max-w-2xl mx-auto">
+    <div className="w-full max-w-4xl mx-auto">
       <p className={`text-[10px] font-mono tracking-[0.35em] uppercase mb-3 ${labelClass}`}>
         Choose your skin
       </p>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {SKINS.map((skin) => {
           const isActive = skin.id === active;
           return (
@@ -81,7 +93,7 @@ export function SkinSwitcher({ active, variant = "dark" }: Props) {
                 {skin.tag}
               </div>
               {isActive && (
-                <div className="text-[10px] font-mono mt-2 text-cyan-300/90 tracking-widest">
+                <div className={`text-[10px] font-mono mt-2 tracking-widest ${skin.activeLabel}`}>
                   ● ACTIVE
                 </div>
               )}
