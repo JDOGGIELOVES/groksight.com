@@ -7,12 +7,12 @@ import { playCardFlipSound } from '@/components/audio/cardFlipSound';
 import { SkinSwitcher } from '@/components/SkinSwitcher';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
-import { Connection, PublicKey, Transaction, SystemProgram, LAMPORTS_PER_SOL } from '@solana/web3.js';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { TitleGamificationHub } from '@/components/gamification/TitleGamificationHub';
 import { LevelChip } from '@/components/gamification/LevelChip';
 import { useGamification } from '@/context/GamificationContext';
+import { useWalletClaim } from '@/hooks/useWalletClaim';
 
 const OCEAN_ACCENT = {
   primary: '#2dd4bf',
@@ -74,8 +74,7 @@ const KELP = [
 
 export default function OceanMemory() {
   const { publicKey, connected } = useWallet();
-  const connection = useRef(new Connection('https://api.devnet.solana.com'));
-  const { state: gamiState, onWin, cardBackClass } = useGamification();
+  const { state: gamiState, onWin, cardBackClass, canStartGame } = useGamification();
 
   const [gameState, setGameState] = useState<'title' | 'playing' | 'won'>('title');
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('easy');
@@ -84,6 +83,7 @@ export default function OceanMemory() {
   const [moves, setMoves] = useState(0);
   const [matches, setMatches] = useState(0);
   const [score, setScore] = useState(0);
+  const { claimRewards, isClaiming, canClaimWallet, claimAmount, claimStatus } = useWalletClaim(score);
   const [streak, setStreak] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -92,8 +92,6 @@ export default function OceanMemory() {
     address: '',
     bongaBalance: 1247,
   });
-  const [isClaiming, setIsClaiming] = useState(false);
-
   const [showDolphinWin, setShowDolphinWin] = useState(false);
 
   useEffect(() => {
@@ -135,6 +133,11 @@ export default function OceanMemory() {
   }, []);
 
   const startGame = useCallback((diff: 'easy' | 'medium' | 'hard') => {
+    const rate = canStartGame();
+    if (!rate.allowed) {
+      toast.info('Take a short break', { description: rate.reason });
+      return;
+    }
     const config = DIFFICULTIES[diff];
     setDifficulty(diff);
     setCards(generateCards(config.size));
@@ -146,7 +149,7 @@ export default function OceanMemory() {
     toast.success(`Diving into ${config.label}`, {
       description: 'Match sea creatures. Clear the board to complete the reef.',
     });
-  }, [generateCards]);
+  }, [generateCards, canStartGame]);
 
   const handleWin = useCallback((finalMoves: number) => {
     const baseScore = 1200 - finalMoves * 25;
@@ -219,46 +222,6 @@ export default function OceanMemory() {
       }
     }
   }, [flippedCards, cards, moves, matches, isProcessing, handleWin]);
-
-  const claimRewards = useCallback(async () => {
-    if (!connected || !publicKey) {
-      toast.error('Connect Phantom Wallet to claim $BONGA');
-      return;
-    }
-
-    const claimAmount = Math.floor(score / 3) + 25;
-    setIsClaiming(true);
-
-    try {
-      const transaction = new Transaction().add(
-        SystemProgram.transfer({
-          fromPubkey: publicKey,
-          toPubkey: new PublicKey('11111111111111111111111111111111'),
-          lamports: Math.floor(claimAmount * 0.001 * LAMPORTS_PER_SOL),
-        })
-      );
-
-      const { blockhash } = await connection.current.getLatestBlockhash();
-      transaction.recentBlockhash = blockhash;
-      transaction.feePayer = publicKey;
-
-      await new Promise((resolve) => setTimeout(resolve, 1450));
-
-      setWalletState((prev) => ({
-        ...prev,
-        bongaBalance: prev.bongaBalance + claimAmount,
-      }));
-
-      toast.success(`Claimed +${claimAmount} $BONGA to your vault!`);
-      setScore(0);
-      setGameState('title');
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Wallet rejected or network issue.';
-      toast.error('Claim failed', { description: message });
-    } finally {
-      setIsClaiming(false);
-    }
-  }, [connected, publicKey, score]);
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -472,8 +435,19 @@ export default function OceanMemory() {
                 RESTART {currentConfig.label}
               </button>
               {walletState.connected && score > 60 && (
-                <button onClick={claimRewards} disabled={isClaiming} className="px-8 py-2.5 text-sm rounded-2xl bg-gradient-to-r from-teal-400 to-cyan-300 text-[#0c4a6e] font-medium disabled:opacity-70">
-                  {isClaiming ? 'CLAIMING...' : `CLAIM ${Math.floor(score / 3) + 25} $BONGA`}
+                <button
+                  onClick={async () => {
+                    const result = await claimRewards();
+                    if (result?.ok) {
+                      setScore(0);
+                      setGameState('title');
+                    }
+                  }}
+                  disabled={isClaiming || !canClaimWallet}
+                  title={!canClaimWallet ? claimStatus?.reason : 'You pay the Solana network fee'}
+                  className="px-8 py-2.5 text-sm rounded-2xl bg-gradient-to-r from-teal-400 to-cyan-300 text-[#0c4a6e] font-medium disabled:opacity-70"
+                >
+                  {isClaiming ? 'CLAIMING...' : `CLAIM ${claimAmount} $BONGA`}
                 </button>
               )}
             </div>

@@ -5,6 +5,7 @@ import {
   getDailyRewardPoints,
   getDailyRewardXp,
 } from './dailyRewards';
+import { canPlayGame, recordGamePlayed } from './security';
 import { loadGamificationState, saveGamificationState } from './storage';
 import type {
   AchievementDef,
@@ -162,6 +163,20 @@ const DIFFICULTY_XP: Record<string, number> = {
 };
 
 export function recordWin(input: RecordWinInput, state?: GamificationState): WinResult {
+  const rateStatus = canPlayGame();
+  if (!rateStatus.allowed) {
+    return {
+      xpGained: 0,
+      bongaGained: 0,
+      levelUps: 0,
+      newAchievements: [],
+      perfect: input.moves <= input.pairs,
+      rateLimited: true,
+    };
+  }
+
+  recordGamePlayed();
+
   const s = state ?? loadGamificationState();
   const perfect = input.moves <= input.pairs;
   const diffXp = DIFFICULTY_XP[input.difficulty ?? 'easy'] ?? 35;

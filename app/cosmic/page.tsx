@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LiveRadioPlayer } from '@/components/audio/LiveRadioPlayer';
 import { playCardFlipSound } from '@/components/audio/cardFlipSound';
 import { useWallet } from '@solana/wallet-adapter-react';
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
-import { Connection, PublicKey, Transaction, SystemProgram, LAMPORTS_PER_SOL } from '@solana/web3.js';
 import { toast } from 'sonner';
+import { useWalletClaim } from '@/hooks/useWalletClaim';
 import { Play, Square, Star, Zap, Rocket } from 'lucide-react';
 import Link from 'next/link';
 import { SkinSwitcher } from '@/components/SkinSwitcher';
@@ -59,8 +59,7 @@ const COSMIC_ACCENT = {
 
 export default function GrokSightMemory() {
   const { publicKey, connected, disconnect, connect } = useWallet();
-  const connection = useRef(new Connection('https://api.devnet.solana.com'));
-  const { state: gamiState, onWin, cardBackClass } = useGamification();
+  const { state: gamiState, onWin, cardBackClass, canStartGame } = useGamification();
 
   // Game State
   const [gameState, setGameState] = useState<'title' | 'playing' | 'won'>('title');
@@ -70,6 +69,7 @@ export default function GrokSightMemory() {
   const [moves, setMoves] = useState(0);
   const [matches, setMatches] = useState(0);
   const [score, setScore] = useState(0);
+  const { claimRewards, isClaiming, canClaimWallet, claimAmount, claimStatus } = useWalletClaim(score);
   const [streak, setStreak] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -79,7 +79,6 @@ export default function GrokSightMemory() {
     address: '',
     bongaBalance: 1247,
   });
-  const [isClaiming, setIsClaiming] = useState(false);
   const [reconnectAttempts, setReconnectAttempts] = useState(0);
 
   // Big Win Animation
@@ -162,6 +161,12 @@ export default function GrokSightMemory() {
 
   // Start New Game
   const startGame = useCallback((diff: 'easy' | 'medium' | 'hard') => {
+    const rate = canStartGame();
+    if (!rate.allowed) {
+      toast.info('Take a short break', { description: rate.reason });
+      return;
+    }
+
     const config = DIFFICULTIES[diff];
     const newCards = generateCards(config.size);
     
@@ -176,7 +181,7 @@ export default function GrokSightMemory() {
     toast.success(`Entering ${config.label}`, {
       description: 'Match cosmic icons. Clear the board to claim your rewards.',
     });
-  }, [generateCards]);
+  }, [generateCards, canStartGame]);
 
   // Win Handler + Epic Rocket Animation
   const handleWin = useCallback((finalMoves: number) => {
@@ -256,54 +261,6 @@ export default function GrokSightMemory() {
       }
     }
   }, [flippedCards, cards, moves, matches, isProcessing, handleWin]);
-
-  // Claim Rewards (Solana Transaction)
-  const claimRewards = useCallback(async () => {
-    if (!connected || !publicKey) {
-      toast.error('Connect Phantom Wallet to claim $BONGA');
-      return;
-    }
-
-    const claimAmount = Math.floor(score / 3) + 25;
-    setIsClaiming(true);
-
-    try {
-      const transaction = new Transaction().add(
-        SystemProgram.transfer({
-          fromPubkey: publicKey,
-          toPubkey: new PublicKey("11111111111111111111111111111111"), // Demo recipient
-          lamports: Math.floor(claimAmount * 0.001 * LAMPORTS_PER_SOL),
-        })
-      );
-
-      const { blockhash } = await connection.current.getLatestBlockhash();
-      transaction.recentBlockhash = blockhash;
-      transaction.feePayer = publicKey;
-
-      // In real app: await wallet.sendTransaction(transaction, connection.current)
-      // For demo:
-      await new Promise(resolve => setTimeout(resolve, 1450));
-
-      setWalletState(prev => ({
-        ...prev,
-        bongaBalance: prev.bongaBalance + claimAmount,
-      }));
-
-      toast.success(`Claimed +${claimAmount} $BONGA to your vault!`, {
-        description: `Transaction confirmed on Solana Devnet • Phantom`,
-      });
-
-      // Reset for next round
-      setScore(0);
-      setGameState('title');
-    } catch (error: any) {
-      toast.error('Claim failed', {
-        description: error.message || 'Wallet rejected or network issue.',
-      });
-    } finally {
-      setIsClaiming(false);
-    }
-  }, [connected, publicKey, score]);
 
   // Keyboard support
   useEffect(() => {
@@ -525,11 +482,18 @@ export default function GrokSightMemory() {
               </button>
               {walletState.connected && score > 60 && (
                 <button
-                  onClick={claimRewards}
-                  disabled={isClaiming}
+                  onClick={async () => {
+                    const result = await claimRewards();
+                    if (result?.ok) {
+                      setScore(0);
+                      setGameState('title');
+                    }
+                  }}
+                  disabled={isClaiming || !canClaimWallet}
+                  title={!canClaimWallet ? claimStatus?.reason : 'You pay the Solana network fee'}
                   className="px-8 py-2.5 text-sm rounded-2xl bg-orange-500 text-black font-medium flex items-center gap-2 disabled:opacity-70"
                 >
-                  {isClaiming ? 'CLAIMING...' : `CLAIM ${Math.floor(score / 3) + 25} $BONGA`}
+                  {isClaiming ? 'CLAIMING...' : `CLAIM ${claimAmount} $BONGA`}
                 </button>
               )}
             </div>

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useGamification } from '@/context/GamificationContext';
-import { CARD_BACKS, getThemeBoostMultiplier } from '@/lib/gamification';
+import { CARD_BACKS, SECURITY_LIMITS, getThemeBoostMultiplier } from '@/lib/gamification';
 import type { CardBackId } from '@/lib/gamification';
 
 export interface SkinAccent {
@@ -148,6 +148,10 @@ export function TitleGamificationHub({ accent }: TitleGamificationHubProps) {
               <div className="text-xs text-white/45 mt-3 font-mono">
                 {unlockedSet.size}/{achievements.length} trophies ·{' '}
                 {state.unlockedCardBacks.length} card backs
+              </div>
+              <div className="text-[10px] text-white/40 mt-2 leading-relaxed">
+                Wallet claims: {SECURITY_LIMITS.MIN_MATCHES_BEFORE_CLAIM} matches to unlock ·{' '}
+                {SECURITY_LIMITS.MAX_WALLET_CLAIMS_PER_24H}/24h · 30m cooldown · you pay network fees
               </div>
             </div>
           </div>

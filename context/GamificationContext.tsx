@@ -16,6 +16,7 @@ import {
   getCardBackClass,
   getGamificationSnapshot,
   previewDailyReward,
+  canPlayGame,
   recordWin,
   selectCardBack,
   xpToNextLevel,
@@ -34,6 +35,7 @@ interface GamificationContextValue {
   levelProgress: ReturnType<typeof xpToNextLevel>;
   claimDaily: () => void;
   onWin: (input: Omit<RecordWinInput, 'skin'>, skin: SkinId) => ReturnType<typeof recordWin>;
+  canStartGame: () => ReturnType<typeof canPlayGame>;
   setCardBack: (id: CardBackId) => void;
   cardBackClass: string;
   achievements: AchievementDef[];
@@ -86,10 +88,19 @@ export function GamificationProvider({ children }: { children: React.ReactNode }
     });
   }, [refresh]);
 
+  const canStartGame = useCallback(() => canPlayGame(), []);
+
   const onWin = useCallback(
     (input: Omit<RecordWinInput, 'skin'>, skin: SkinId) => {
       const result = recordWin({ ...input, skin });
       refresh();
+      if (result.rateLimited) {
+        toast.info('Hourly play limit reached', {
+          description: 'This match still counts for fun — rewards resume after a short break.',
+          duration: 5000,
+        });
+        return result;
+      }
       notifyAchievements(result.newAchievements);
       if (result.levelUps > 0) {
         toast.success(`Level up! Now Level ${getGamificationSnapshot().level}`, {
@@ -118,11 +129,12 @@ export function GamificationProvider({ children }: { children: React.ReactNode }
       levelProgress,
       claimDaily,
       onWin,
+      canStartGame,
       setCardBack,
       cardBackClass,
       achievements: ACHIEVEMENTS,
     }),
-    [state, refresh, canClaim, dailyPreview, levelProgress, claimDaily, onWin, setCardBack, cardBackClass]
+    [state, refresh, canClaim, dailyPreview, levelProgress, claimDaily, onWin, canStartGame, setCardBack, cardBackClass]
   );
 
   return (

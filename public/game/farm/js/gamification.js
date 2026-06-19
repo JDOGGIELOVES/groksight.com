@@ -69,25 +69,34 @@ const Gamification = (() => {
     };
   }
 
+  function normalizeState(raw) {
+    return {
+      ...defaultState(),
+      ...raw,
+      unlockedCardBacks: ['default'].concat(raw.unlockedCardBacks || []).filter((v, i, a) => a.indexOf(v) === i),
+      achievementsUnlocked: raw.achievementsUnlocked || [],
+      winsBySkin: raw.winsBySkin || {},
+      perfectBySkin: raw.perfectBySkin || {},
+    };
+  }
+
   function loadState() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
       if (!raw) return defaultState();
-      return {
-        ...defaultState(),
-        ...raw,
-        unlockedCardBacks: ['default'].concat(raw.unlockedCardBacks || []).filter((v, i, a) => a.indexOf(v) === i),
-        achievementsUnlocked: raw.achievementsUnlocked || [],
-        winsBySkin: raw.winsBySkin || {},
-        perfectBySkin: raw.perfectBySkin || {},
-      };
+      if (typeof Security !== 'undefined') {
+        const unwrapped = Security.unwrapFromStorage(raw);
+        if (unwrapped) return normalizeState(unwrapped);
+      }
+      return normalizeState(raw);
     } catch {
       return defaultState();
     }
   }
 
   function saveState(state) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const payload = typeof Security !== 'undefined' ? Security.wrapForStorage(state) : state;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     window.dispatchEvent(new CustomEvent('gs-gami-update', { detail: state }));
   }
 
@@ -199,6 +208,21 @@ const Gamification = (() => {
   }
 
   function recordWin({ skin, moves, pairs, difficulty }) {
+    if (typeof Security !== 'undefined') {
+      const rate = Security.canPlayGame();
+      if (!rate.allowed) {
+        return {
+          xpGained: 0,
+          bongaGained: 0,
+          perfect: moves <= pairs,
+          rateLimited: true,
+          newAchievements: [],
+          level: loadState().level,
+        };
+      }
+      Security.recordGamePlayed();
+    }
+
     const s = loadState();
     const perfect = moves <= pairs;
     const diffXp = DIFFICULTY_XP[difficulty] || 35;
@@ -311,6 +335,11 @@ const Gamification = (() => {
     return s;
   }
 
+  function canPlayGame() {
+    if (typeof Security !== 'undefined') return Security.canPlayGame();
+    return { allowed: true, gamesThisHour: 0, remaining: 50 };
+  }
+
   return {
     loadState,
     saveState,
@@ -318,6 +347,7 @@ const Gamification = (() => {
     recordWin,
     previewDaily,
     canClaimDaily,
+    canPlayGame,
     getCardBackClass,
     applyCardBacksToBoard,
     renderTitlePanel,

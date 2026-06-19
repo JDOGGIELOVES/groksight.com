@@ -15,6 +15,7 @@ const Settings = (() => {
     'gs-leaderboard',
     'gs-tutorial-done',
     'gs-gamification',
+    'gs-security-meta',
   ];
 
   function getVolume() {
@@ -39,6 +40,7 @@ const Settings = (() => {
 
   function resetProgress() {
     PROGRESS_KEYS.forEach((key) => localStorage.removeItem(key));
+    if (typeof Security !== 'undefined') Security.clearMeta();
     return true;
   }
 

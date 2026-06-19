@@ -50,6 +50,7 @@ export interface WinResult {
   levelUps: number;
   newAchievements: AchievementDef[];
   perfect: boolean;
+  rateLimited?: boolean;
 }
 
 export interface DailyClaimResult {
@@ -59,6 +60,11 @@ export interface DailyClaimResult {
   streak: number;
   alreadyClaimed: boolean;
   newAchievements: AchievementDef[];
+}
+
+export interface SecurityBlockedResult {
+  blocked: true;
+  reason: string;
 }
 
 export interface DifficultyKey {

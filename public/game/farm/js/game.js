@@ -376,7 +376,9 @@ function showWin() {
   elements.finalAnimalStreak.textContent = state.peakAnimalStreak;
   elements.finalDailyBonus.textContent = dailyBonus > 0 ? `+${dailyBonus}` : '—';
   const gamiExtra = gamiResult
-    ? ` · +${gamiResult.xpGained} XP · +${gamiResult.bongaGained} $BONGA${gamiResult.perfect ? ' · PERFECT' : ''}`
+    ? gamiResult.rateLimited
+      ? ' · hourly reward limit — play again later!'
+      : ` · +${gamiResult.xpGained} XP · +${gamiResult.bongaGained} $BONGA${gamiResult.perfect ? ' · PERFECT' : ''}`
     : '';
   elements.finalMultiplier.textContent =
     `${state.fastMatches} fast matches · ${state.multiplier.toFixed(1)}× peak · ${streak.dailyCount}-day streak · ${state.level.label}${gamiExtra}`;
@@ -427,6 +429,13 @@ function resetState() {
 }
 
 async function startGame() {
+  if (typeof Gamification !== 'undefined') {
+    const rate = Gamification.canPlayGame();
+    if (!rate.allowed) {
+      window.alert(rate.reason || 'Please take a short break before playing again.');
+      return;
+    }
+  }
   hideWin();
   if (Progress.isSoundEnabled()) {
     await AnimalAudio.init();
@@ -447,6 +456,13 @@ function goToMenu() {
 }
 
 async function beginPlay() {
+  if (typeof Gamification !== 'undefined') {
+    const rate = Gamification.canPlayGame();
+    if (!rate.allowed) {
+      window.alert(rate.reason || 'Please take a short break before playing again.');
+      return;
+    }
+  }
   if (Progress.isSoundEnabled()) {
     await AnimalAudio.unlock();
     updateMusicStatusUI();
