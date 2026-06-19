@@ -11,6 +11,16 @@ import { Connection, PublicKey, Transaction, SystemProgram, LAMPORTS_PER_SOL } f
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { DinoCardIcon, DinoWinTrex } from '@/components/dino/DinoCardIcon';
+import { TitleGamificationHub } from '@/components/gamification/TitleGamificationHub';
+import { LevelChip } from '@/components/gamification/LevelChip';
+import { useGamification } from '@/context/GamificationContext';
+
+const DINO_ACCENT = {
+  primary: '#84cc16',
+  secondary: '#f97316',
+  border: 'rgba(132, 204, 22, 0.35)',
+  glow: 'rgba(132, 204, 22, 0.2)',
+};
 
 interface Card {
   id: number;
@@ -71,6 +81,7 @@ const VOLCANOES = [
 export default function DinoMemory() {
   const { publicKey, connected } = useWallet();
   const connection = useRef(new Connection('https://api.devnet.solana.com'));
+  const { state: gamiState, onWin, cardBackClass } = useGamification();
 
   const [gameState, setGameState] = useState<'title' | 'playing' | 'won'>('title');
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('easy');
@@ -89,9 +100,6 @@ export default function DinoMemory() {
   });
   const [isClaiming, setIsClaiming] = useState(false);
 
-  const [expeditionCredits, setExpeditionCredits] = useState(3);
-  const [huntStreak, setHuntStreak] = useState(5);
-  const [eraSync, setEraSync] = useState(36);
   const [showDinoWin, setShowDinoWin] = useState(false);
 
   useEffect(() => {
@@ -106,6 +114,10 @@ export default function DinoMemory() {
       setWalletState((prev) => ({ ...prev, connected: false }));
     }
   }, [connected, publicKey]);
+
+  useEffect(() => {
+    setWalletState((prev) => ({ ...prev, bongaBalance: gamiState.bongaBalance }));
+  }, [gamiState.bongaBalance]);
 
   useEffect(() => {
     localStorage.setItem('gs-preferred-skin', 'dino');
@@ -153,15 +165,14 @@ export default function DinoMemory() {
 
     setTimeout(() => {
       setShowDinoWin(false);
-      setEraSync((p) => Math.min(100, p + 18));
-      const reward = Math.floor(totalScore / 4) + (expeditionCredits > 0 ? 120 : 80);
-      setWalletState((prev) => ({ ...prev, bongaBalance: prev.bongaBalance + reward }));
-      toast.success(`ERA SYNC COMPLETE! +${reward} $BONGA`, {
-        description: `Cleared in ${finalMoves} moves. The Mesozoic remembers you.`,
+      const pairs = DIFFICULTIES[difficulty].cards;
+      const result = onWin({ moves: finalMoves, pairs, difficulty }, 'dino');
+      toast.success(`ERA SYNC COMPLETE! +${result.bongaGained} $BONGA`, {
+        description: `+${result.xpGained} XP · ${finalMoves} moves${result.perfect ? ' · PERFECT!' : ''}`,
         duration: 6000,
       });
     }, 2800);
-  }, [moves, streak, expeditionCredits]);
+  }, [moves, streak, difficulty, onWin]);
 
   const flipCard = useCallback((cardId: number) => {
     if (isProcessing || flippedCards.length === 2) return;
@@ -255,19 +266,6 @@ export default function DinoMemory() {
     }
   }, [connected, publicKey, score]);
 
-  const claimExpeditionCredit = useCallback(() => {
-    if (expeditionCredits <= 0) {
-      toast.error('Expedition credits exhausted for today');
-      return;
-    }
-    const reward = 65 + Math.floor(huntStreak / 2) * 8;
-    setWalletState((prev) => ({ ...prev, bongaBalance: prev.bongaBalance + reward }));
-    setExpeditionCredits((d) => d - 1);
-    setHuntStreak((s) => s + 1);
-    setEraSync((p) => Math.min(100, p + 6));
-    toast.success(`Expedition synced! +${reward} $BONGA`);
-  }, [expeditionCredits, huntStreak]);
-
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if ((e.key === 'r' || e.key === 'R') && gameState === 'playing') {
@@ -340,6 +338,8 @@ export default function DinoMemory() {
               <div className="w-2 h-2 bg-lime-400 rounded-full animate-pulse" />
               {walletState.connected ? 'PHANTOM LINKED' : 'GUEST MODE'}
             </div>
+
+            <LevelChip accent="#84cc16" />
 
             <WalletMultiButton className="wallet-btn !bg-lime-600/10 hover:!bg-lime-600/20 !text-sm !px-5 !py-2 rounded-full border border-lime-500/30" />
 
@@ -418,28 +418,7 @@ export default function DinoMemory() {
               <SkinSwitcher active="dino" />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto text-left">
-              <button type="button" onClick={claimExpeditionCredit} className="cursor-pointer group p-5 border border-lime-600/25 hover:border-orange-400/50 rounded-2xl bg-[#1a2e14]/55 transition-all text-left">
-                <div className="text-orange-300 text-xs tracking-widest">EXPEDITION CREDITS</div>
-                <div className="text-4xl font-semibold tabular-nums mt-1">{expeditionCredits}<span className="text-lg align-super text-white/40">/3</span></div>
-                <div className="text-sm mt-1.5 text-white/60 group-hover:text-white">Sync era →</div>
-              </button>
-              <div className="p-5 border border-lime-600/25 rounded-2xl bg-[#1a2e14]/55">
-                <div className="text-lime-300 text-xs tracking-widest">HUNT STREAK</div>
-                <div className="text-4xl font-semibold tabular-nums mt-1">{huntStreak} <span className="text-lg align-super">days</span></div>
-                <div className="text-sm mt-1.5 text-white/60">+8 $BONGA per day</div>
-              </div>
-              <div className="p-5 border border-lime-600/25 rounded-2xl bg-[#1a2e14]/55">
-                <div className="text-amber-300 text-xs tracking-widest">ERA SYNC</div>
-                <div className="flex items-baseline gap-2 mt-1">
-                  <div className="text-4xl font-semibold tabular-nums">{eraSync}</div>
-                  <div className="text-xl text-white/60">/100</div>
-                </div>
-                <div className="h-1.5 bg-white/10 rounded mt-3 overflow-hidden">
-                  <div className="h-1.5 bg-gradient-to-r from-lime-500 via-orange-500 to-amber-400 rounded" style={{ width: `${eraSync}%` }} />
-                </div>
-              </div>
-            </div>
+            <TitleGamificationHub accent={DINO_ACCENT} />
           </div>
         )}
 
@@ -474,7 +453,7 @@ export default function DinoMemory() {
                       onClick={() => flipCard(card.id)}
                     >
                       <div className="card-inner">
-                        <div className="card-front dino-card-front flex items-center justify-center">
+                        <div className={`card-front dino-card-front flex items-center justify-center ${cardBackClass}`}>
                           <span className="text-4xl text-lime-300/50" style={{ textShadow: '0 0 12px #84cc16' }}>🦴</span>
                         </div>
                         <div

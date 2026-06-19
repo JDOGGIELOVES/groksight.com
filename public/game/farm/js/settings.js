@@ -14,6 +14,7 @@ const Settings = (() => {
     'gs-bonga-wallet',
     'gs-leaderboard',
     'gs-tutorial-done',
+    'gs-gamification',
   ];
 
   function getVolume() {

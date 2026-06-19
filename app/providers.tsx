@@ -8,6 +8,7 @@ import { clusterApiUrl } from '@solana/web3.js';
 import { useMemo } from 'react';
 import { Toaster } from 'sonner';
 import '@solana/wallet-adapter-react-ui/styles.css';
+import { GamificationProvider } from '@/context/GamificationContext';
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const network = WalletAdapterNetwork.Devnet;
@@ -18,8 +19,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <ConnectionProvider endpoint={endpoint}>
       <WalletProvider wallets={wallets} autoConnect>
         <WalletModalProvider>
-          {children}
-          <Toaster position="top-center" richColors closeButton />
+          <GamificationProvider>
+            {children}
+            <Toaster position="top-center" richColors closeButton />
+          </GamificationProvider>
         </WalletModalProvider>
       </WalletProvider>
     </ConnectionProvider>

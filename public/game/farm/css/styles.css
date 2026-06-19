@@ -1470,3 +1470,152 @@ body {
   .game-board.grid-5x4 { gap: 0.25rem; }
   .card-face { border-radius: 8px; border-width: 2px; }
 }
+
+/* GrokSight gamification panel */
+.gami-panel {
+  width: min(100%, 420px);
+  margin: 0.75rem auto 1rem;
+  padding: 0.85rem;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 2px solid rgba(34, 139, 34, 0.25);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+  text-align: left;
+}
+
+.gami-tabs {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 0.65rem;
+}
+
+.gami-tab {
+  flex: 1;
+  border: none;
+  border-radius: 10px;
+  padding: 0.45rem 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: rgba(34, 139, 34, 0.08);
+  color: #2d5a27;
+  cursor: pointer;
+}
+
+.gami-tab.active {
+  background: linear-gradient(135deg, #4ade80, #22c55e);
+  color: #fff;
+}
+
+.gami-level-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 700;
+  color: #1f4d1a;
+  margin-bottom: 0.35rem;
+}
+
+.gami-xp-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(34, 139, 34, 0.15);
+  overflow: hidden;
+  margin-bottom: 0.5rem;
+}
+
+.gami-xp-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #22c55e, #86efac);
+}
+
+.gami-stats-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: #3d6b35;
+  margin-bottom: 0.55rem;
+}
+
+.gami-daily-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: #2d5a27;
+  margin-bottom: 0.4rem;
+}
+
+.gami-claim-btn {
+  width: 100%;
+  font-size: 0.82rem;
+}
+
+.gami-claim-btn:disabled {
+  opacity: 0.55;
+}
+
+.gami-trophy-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+}
+
+.gami-trophy {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem;
+  border-radius: 10px;
+  background: rgba(34, 139, 34, 0.06);
+  font-size: 0.72rem;
+  color: #4b5563;
+}
+
+.gami-trophy.unlocked {
+  background: rgba(34, 197, 94, 0.15);
+  color: #166534;
+  font-weight: 600;
+}
+
+.gami-trophy-count {
+  text-align: center;
+  font-size: 0.72rem;
+  color: #3d6b35;
+  margin: 0.45rem 0 0;
+}
+
+.gs-cardback-ember {
+  background: linear-gradient(180deg, #fff4dc 0%, #fdba74 55%, #ea580c 100%) !important;
+}
+
+.gs-cardback-neon {
+  background: linear-gradient(180deg, #fdf4ff 0%, #e9d5ff 50%, #a855f7 100%) !important;
+}
+
+.gs-cardback-aurora {
+  background: linear-gradient(135deg, #ecfdf5 0%, #99f6e4 40%, #ddd6fe 100%) !important;
+}
+
+.gs-cardback-void {
+  background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 55%, #475569 100%) !important;
+}
+
+.gs-cardback-golden {
+  background: linear-gradient(180deg, #fffbeb 0%, #fde047 50%, #ca8a04 100%) !important;
+}
+
+.gs-cardback-holo {
+  background: linear-gradient(120deg, #fef08a, #86efac, #93c5fd, #f9a8d4, #fef08a) !important;
+  background-size: 200% 200% !important;
+  animation: gs-holo-shift 4s ease infinite;
+}
+
+.gs-cardback-legendary {
+  background: linear-gradient(180deg, #fff7ed 0%, #fcd34d 45%, #b45309 100%) !important;
+  box-shadow: inset 0 0 12px rgba(255, 255, 255, 0.45);
+}
+
+@keyframes gs-holo-shift {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}

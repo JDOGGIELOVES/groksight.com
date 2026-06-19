@@ -10,6 +10,16 @@ import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import { Connection, PublicKey, Transaction, SystemProgram, LAMPORTS_PER_SOL } from '@solana/web3.js';
 import { toast } from 'sonner';
 import Link from 'next/link';
+import { TitleGamificationHub } from '@/components/gamification/TitleGamificationHub';
+import { LevelChip } from '@/components/gamification/LevelChip';
+import { useGamification } from '@/context/GamificationContext';
+
+const OCEAN_ACCENT = {
+  primary: '#2dd4bf',
+  secondary: '#f472b6',
+  border: 'rgba(45, 212, 191, 0.35)',
+  glow: 'rgba(45, 212, 191, 0.2)',
+};
 
 interface Card {
   id: number;
@@ -65,6 +75,7 @@ const KELP = [
 export default function OceanMemory() {
   const { publicKey, connected } = useWallet();
   const connection = useRef(new Connection('https://api.devnet.solana.com'));
+  const { state: gamiState, onWin, cardBackClass } = useGamification();
 
   const [gameState, setGameState] = useState<'title' | 'playing' | 'won'>('title');
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('easy');
@@ -83,9 +94,6 @@ export default function OceanMemory() {
   });
   const [isClaiming, setIsClaiming] = useState(false);
 
-  const [depthCredits, setDepthCredits] = useState(3);
-  const [tideStreak, setTideStreak] = useState(5);
-  const [reefSync, setReefSync] = useState(42);
   const [showDolphinWin, setShowDolphinWin] = useState(false);
 
   useEffect(() => {
@@ -100,6 +108,10 @@ export default function OceanMemory() {
       setWalletState((prev) => ({ ...prev, connected: false }));
     }
   }, [connected, publicKey]);
+
+  useEffect(() => {
+    setWalletState((prev) => ({ ...prev, bongaBalance: gamiState.bongaBalance }));
+  }, [gamiState.bongaBalance]);
 
   useEffect(() => {
     localStorage.setItem('gs-preferred-skin', 'ocean');
@@ -147,15 +159,14 @@ export default function OceanMemory() {
 
     setTimeout(() => {
       setShowDolphinWin(false);
-      setReefSync((p) => Math.min(100, p + 18));
-      const reward = Math.floor(totalScore / 4) + (depthCredits > 0 ? 120 : 80);
-      setWalletState((prev) => ({ ...prev, bongaBalance: prev.bongaBalance + reward }));
-      toast.success(`REEF SYNC COMPLETE! +${reward} $BONGA`, {
-        description: `Cleared in ${finalMoves} moves. The ocean remembers you.`,
+      const pairs = DIFFICULTIES[difficulty].cards;
+      const result = onWin({ moves: finalMoves, pairs, difficulty }, 'ocean');
+      toast.success(`REEF SYNC COMPLETE! +${result.bongaGained} $BONGA`, {
+        description: `+${result.xpGained} XP · ${finalMoves} moves${result.perfect ? ' · PERFECT!' : ''}`,
         duration: 6000,
       });
     }, 2800);
-  }, [moves, streak, depthCredits]);
+  }, [moves, streak, difficulty, onWin]);
 
   const flipCard = useCallback((cardId: number) => {
     if (isProcessing || flippedCards.length === 2) return;
@@ -249,19 +260,6 @@ export default function OceanMemory() {
     }
   }, [connected, publicKey, score]);
 
-  const claimDepthCredit = useCallback(() => {
-    if (depthCredits <= 0) {
-      toast.error('Depth credits exhausted for today');
-      return;
-    }
-    const reward = 65 + Math.floor(tideStreak / 2) * 8;
-    setWalletState((prev) => ({ ...prev, bongaBalance: prev.bongaBalance + reward }));
-    setDepthCredits((d) => d - 1);
-    setTideStreak((s) => s + 1);
-    setReefSync((p) => Math.min(100, p + 6));
-    toast.success(`Tide uplink synced! +${reward} $BONGA`);
-  }, [depthCredits, tideStreak]);
-
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if ((e.key === 'r' || e.key === 'R') && gameState === 'playing') {
@@ -326,6 +324,8 @@ export default function OceanMemory() {
               <div className="w-2 h-2 bg-cyan-300 rounded-full animate-pulse" />
               {walletState.connected ? 'PHANTOM LINKED' : 'GUEST MODE'}
             </div>
+
+            <LevelChip accent="#2dd4bf" />
 
             <WalletMultiButton className="wallet-btn !bg-teal-500/10 hover:!bg-teal-500/20 !text-sm !px-5 !py-2 rounded-full border border-teal-400/30" />
 
@@ -407,28 +407,7 @@ export default function OceanMemory() {
               <SkinSwitcher active="ocean" />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto text-left">
-              <button type="button" onClick={claimDepthCredit} className="cursor-pointer group p-5 border border-teal-400/25 hover:border-cyan-300/50 rounded-2xl bg-[#0c4a6e]/50 transition-all text-left">
-                <div className="text-cyan-300 text-xs tracking-widest">DEPTH CREDITS</div>
-                <div className="text-4xl font-semibold tabular-nums mt-1">{depthCredits}<span className="text-lg align-super text-white/40">/3</span></div>
-                <div className="text-sm mt-1.5 text-white/60 group-hover:text-white">Sync tide →</div>
-              </button>
-              <div className="p-5 border border-teal-400/25 rounded-2xl bg-[#0c4a6e]/50">
-                <div className="text-pink-300 text-xs tracking-widest">TIDE STREAK</div>
-                <div className="text-4xl font-semibold tabular-nums mt-1">{tideStreak} <span className="text-lg align-super">days</span></div>
-                <div className="text-sm mt-1.5 text-white/60">+8 $BONGA per day</div>
-              </div>
-              <div className="p-5 border border-teal-400/25 rounded-2xl bg-[#0c4a6e]/50">
-                <div className="text-yellow-300 text-xs tracking-widest">REEF SYNC</div>
-                <div className="flex items-baseline gap-2 mt-1">
-                  <div className="text-4xl font-semibold tabular-nums">{reefSync}</div>
-                  <div className="text-xl text-white/60">/100</div>
-                </div>
-                <div className="h-1.5 bg-white/10 rounded mt-3 overflow-hidden">
-                  <div className="h-1.5 bg-gradient-to-r from-teal-400 via-cyan-300 to-pink-400 rounded" style={{ width: `${reefSync}%` }} />
-                </div>
-              </div>
-            </div>
+            <TitleGamificationHub accent={OCEAN_ACCENT} />
           </div>
         )}
 
@@ -463,7 +442,7 @@ export default function OceanMemory() {
                       onClick={() => flipCard(card.id)}
                     >
                       <div className="card-inner">
-                        <div className="card-front ocean-card-front flex items-center justify-center">
+                        <div className={`card-front ocean-card-front flex items-center justify-center ${cardBackClass}`}>
                           <span className="text-4xl text-cyan-200/50" style={{ textShadow: '0 0 12px #5eead4' }}>🫧</span>
                         </div>
                         <div

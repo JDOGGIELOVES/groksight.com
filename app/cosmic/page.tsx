@@ -11,6 +11,9 @@ import { toast } from 'sonner';
 import { Play, Square, Star, Zap, Rocket } from 'lucide-react';
 import Link from 'next/link';
 import { SkinSwitcher } from '@/components/SkinSwitcher';
+import { TitleGamificationHub } from '@/components/gamification/TitleGamificationHub';
+import { LevelChip } from '@/components/gamification/LevelChip';
+import { useGamification } from '@/context/GamificationContext';
 
 // Types
 interface Card {
@@ -47,9 +50,17 @@ const DIFFICULTIES = {
   hard: { size: 6, cards: 12, label: '6x6 Cosmic Core' },
 };
 
+const COSMIC_ACCENT = {
+  primary: '#ff6b00',
+  secondary: '#fb923c',
+  border: 'rgba(255, 107, 0, 0.35)',
+  glow: 'rgba(255, 107, 0, 0.2)',
+};
+
 export default function GrokSightMemory() {
   const { publicKey, connected, disconnect, connect } = useWallet();
   const connection = useRef(new Connection('https://api.devnet.solana.com'));
+  const { state: gamiState, onWin, cardBackClass } = useGamification();
 
   // Game State
   const [gameState, setGameState] = useState<'title' | 'playing' | 'won'>('title');
@@ -71,11 +82,6 @@ export default function GrokSightMemory() {
   const [isClaiming, setIsClaiming] = useState(false);
   const [reconnectAttempts, setReconnectAttempts] = useState(0);
 
-  // Retention Mechanics
-  const [dailyProbes, setDailyProbes] = useState(3);
-  const [truthStreak, setTruthStreak] = useState(7);
-  const [constellationProgress, setConstellationProgress] = useState(42);
-
   // Big Win Animation
   const [showRocketLaunch, setShowRocketLaunch] = useState(false);
 
@@ -93,6 +99,10 @@ export default function GrokSightMemory() {
       setWalletState(prev => ({ ...prev, connected: false }));
     }
   }, [connected, publicKey]);
+
+  useEffect(() => {
+    setWalletState((prev) => ({ ...prev, bongaBalance: gamiState.bongaBalance }));
+  }, [gamiState.bongaBalance]);
 
   // Robust wallet disconnect handling with auto-reconnect
   useEffect(() => {
@@ -180,17 +190,15 @@ export default function GrokSightMemory() {
     setShowRocketLaunch(true);
     setTimeout(() => {
       setShowRocketLaunch(false);
-      setConstellationProgress(p => Math.min(100, p + 18));
+      const pairs = DIFFICULTIES[difficulty].cards;
+      const result = onWin({ moves: finalMoves, pairs, difficulty }, 'cosmic');
 
-      const reward = Math.floor(totalScore / 4) + (dailyProbes > 0 ? 120 : 80);
-      setWalletState(prev => ({ ...prev, bongaBalance: prev.bongaBalance + reward }));
-
-      toast.success(`PERFECT COSMIC ALIGNMENT! +${reward} $BONGA`, {
-        description: `Completed in ${finalMoves} moves. The stars remember you.`,
+      toast.success(`PERFECT COSMIC ALIGNMENT! +${result.bongaGained} $BONGA`, {
+        description: `+${result.xpGained} XP · ${finalMoves} moves${result.perfect ? ' · PERFECT!' : ''}`,
         duration: 6000,
       });
     }, 2650);
-  }, [moves, streak, dailyProbes]);
+  }, [moves, streak, difficulty, onWin]);
 
   // Card Flip Logic
   const flipCard = useCallback((cardId: number) => {
@@ -297,24 +305,6 @@ export default function GrokSightMemory() {
     }
   }, [connected, publicKey, score]);
 
-  // Daily Deep Space Probe
-  const claimDailyProbe = useCallback(() => {
-    if (dailyProbes <= 0) {
-      toast.error("Deep Space Probes exhausted for today");
-      return;
-    }
-
-    const probeReward = 65 + Math.floor(truthStreak / 2) * 8;
-    setWalletState(prev => ({ ...prev, bongaBalance: prev.bongaBalance + probeReward }));
-    setDailyProbes(d => d - 1);
-    setTruthStreak(s => s + 1);
-    setConstellationProgress(p => Math.min(100, p + 6));
-
-    toast.success(`Deep Space Probe activated! +${probeReward} $BONGA`, {
-      description: "Your constellation grows brighter. Return tomorrow for another probe.",
-    });
-  }, [dailyProbes, truthStreak]);
-
   // Keyboard support
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -327,16 +317,6 @@ export default function GrokSightMemory() {
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   }, [gameState]);
-
-  // Mock daily reset
-  useEffect(() => {
-    const lastClaim = localStorage.getItem('grok-daily-probe');
-    const today = new Date().toDateString();
-    if (lastClaim !== today) {
-      setDailyProbes(3);
-      localStorage.setItem('grok-daily-probe', today);
-    }
-  }, []);
 
   const currentConfig = DIFFICULTIES[difficulty];
   const progress = Math.floor((matches / (currentConfig.cards)) * 100);
@@ -365,6 +345,8 @@ export default function GrokSightMemory() {
               <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
               {walletState.connected ? 'PHANTOM LINKED' : 'GUEST MODE'}
             </div>
+
+            <LevelChip accent="#ff6b00" />
 
             <WalletMultiButton className="wallet-btn !bg-white/10 hover:!bg-white/15 !text-sm !px-5 !py-2 rounded-full border border-white/20" />
 
@@ -468,28 +450,7 @@ export default function GrokSightMemory() {
               <SkinSwitcher active="cosmic" />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto text-left">
-              <div onClick={claimDailyProbe} className="cursor-pointer group p-5 border border-white/10 hover:border-orange-400/50 rounded-2xl bg-black/30 transition-all">
-                <div className="text-orange-400 text-xs tracking-widest">DAILY FREE PROBES</div>
-                <div className="text-4xl font-semibold tabular-nums mt-1">{dailyProbes}<span className="text-lg align-super text-white/40">/3</span></div>
-                <div className="text-sm mt-1.5 text-white/60 group-hover:text-white">Claim your probe →</div>
-              </div>
-              <div className="p-5 border border-white/10 rounded-2xl bg-black/30">
-                <div className="text-orange-400 text-xs tracking-widest">TRUTH STREAK</div>
-                <div className="text-4xl font-semibold tabular-nums mt-1">{truthStreak} <span className="text-lg align-super">days</span></div>
-                <div className="text-sm mt-1.5 text-white/60">+8 $BONGA per day</div>
-              </div>
-              <div className="p-5 border border-white/10 rounded-2xl bg-black/30">
-                <div className="text-orange-400 text-xs tracking-widest">COSMIC CONSTELLATION</div>
-                <div className="flex items-baseline gap-2 mt-1">
-                  <div className="text-4xl font-semibold tabular-nums">{constellationProgress}</div>
-                  <div className="text-xl text-white/60">/100</div>
-                </div>
-                <div className="h-1.5 bg-white/10 rounded mt-3 overflow-hidden">
-                  <div className="h-1.5 bg-orange-400 rounded" style={{ width: `${constellationProgress}%` }} />
-                </div>
-              </div>
-            </div>
+            <TitleGamificationHub accent={COSMIC_ACCENT} />
           </div>
         )}
 
@@ -528,7 +489,7 @@ export default function GrokSightMemory() {
                       onClick={() => flipCard(card.id)}
                     >
                       <div className="card-inner">
-                        <div className="card-front">
+                        <div className={`card-front ${cardBackClass}`}>
                           <div className="text-6xl opacity-40">✧</div>
                         </div>
                         <div className="card-back cosmic-glow flex-col gap-1 text-center">

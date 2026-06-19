@@ -46,6 +46,7 @@ const elements = {
   sideAnimalsBarn: document.getElementById('side-animals-barn'),
   titleAnimalsBarn: document.getElementById('title-animals-barn'),
   titleStreakCount: document.getElementById('title-streak-count'),
+  gamiPanel: document.getElementById('gami-panel'),
   titleLeaderboard: document.getElementById('title-leaderboard-list'),
   winLeaderboard: document.getElementById('win-leaderboard-list'),
   winOverlay: document.getElementById('win-overlay'),
@@ -125,10 +126,11 @@ function createCardElement(card) {
   cardEl.setAttribute('role', 'gridcell');
   cardEl.setAttribute('aria-label', 'Hidden card');
 
+  const cardBackClass = typeof Gamification !== 'undefined' ? Gamification.getCardBackClass() : '';
   cardEl.innerHTML = `
     <div class="card-inner">
       <div class="card-face card-back"></div>
-      <div class="card-face card-front">
+      <div class="card-face card-front ${cardBackClass}">
         ${svg}
         <span class="card-label">${card.name}</span>
       </div>
@@ -158,8 +160,19 @@ function refreshLeaderboards() {
 }
 
 function refreshTitleStreak() {
+  if (typeof Gamification !== 'undefined') {
+    const gami = Gamification.getSnapshot();
+    elements.titleStreakCount.textContent = gami.loginStreak || 0;
+    return;
+  }
   const { dailyCount } = Progress.loadStreak();
   elements.titleStreakCount.textContent = dailyCount;
+}
+
+function refreshGamiPanel() {
+  if (typeof Gamification !== 'undefined' && elements.gamiPanel) {
+    Gamification.renderTitlePanel(elements.gamiPanel);
+  }
 }
 
 function updateAnimalStreakUI() {
@@ -331,6 +344,16 @@ function showWin() {
   const prevHigh = Leaderboard.getHighScore();
   const { streak, dailyBonus } = Progress.recordWin(state.peakAnimalStreak);
 
+  let gamiResult = null;
+  if (typeof Gamification !== 'undefined') {
+    gamiResult = Gamification.recordWin({
+      skin: 'farm',
+      moves: state.moves,
+      pairs: state.totalPairs,
+      difficulty: state.level?.id || 'beginner',
+    });
+  }
+
   if (dailyBonus > 0) {
     state.score += dailyBonus;
   }
@@ -352,8 +375,11 @@ function showWin() {
   elements.finalScore.textContent = state.score.toLocaleString();
   elements.finalAnimalStreak.textContent = state.peakAnimalStreak;
   elements.finalDailyBonus.textContent = dailyBonus > 0 ? `+${dailyBonus}` : '—';
+  const gamiExtra = gamiResult
+    ? ` · +${gamiResult.xpGained} XP · +${gamiResult.bongaGained} $BONGA${gamiResult.perfect ? ' · PERFECT' : ''}`
+    : '';
   elements.finalMultiplier.textContent =
-    `${state.fastMatches} fast matches · ${state.multiplier.toFixed(1)}× peak · ${streak.dailyCount}-day streak · ${state.level.label}`;
+    `${state.fastMatches} fast matches · ${state.multiplier.toFixed(1)}× peak · ${streak.dailyCount}-day streak · ${state.level.label}${gamiExtra}`;
 
   elements.highScoreBadge.classList.toggle('hidden', !isNewHigh);
 
@@ -454,6 +480,7 @@ function refreshAllUI() {
   refreshAnimalsBarn();
   refreshLeaderboards();
   refreshTitleStreak();
+  refreshGamiPanel();
 }
 
 function updateMusicStatusUI() {
@@ -498,6 +525,7 @@ function handleResetProgress() {
   Settings.resetProgress();
   closeSettings();
   refreshAllUI();
+  refreshGamiPanel();
 }
 
 async function handleMusicToggle() {
@@ -554,3 +582,8 @@ initSettings();
 MatchParticles.init();
 Confetti.init();
 refreshAllUI();
+
+window.addEventListener('gs-gami-update', () => {
+  refreshTitleStreak();
+  refreshGamiPanel();
+});

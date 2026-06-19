@@ -10,6 +10,16 @@ import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import { Connection, PublicKey, Transaction, SystemProgram, LAMPORTS_PER_SOL } from '@solana/web3.js';
 import { toast } from 'sonner';
 import Link from 'next/link';
+import { TitleGamificationHub } from '@/components/gamification/TitleGamificationHub';
+import { LevelChip } from '@/components/gamification/LevelChip';
+import { useGamification } from '@/context/GamificationContext';
+
+const CYBER_ACCENT = {
+  primary: '#ff2d95',
+  secondary: '#00f5ff',
+  border: 'rgba(255, 45, 149, 0.35)',
+  glow: 'rgba(255, 45, 149, 0.2)',
+};
 
 interface Card {
   id: number;
@@ -66,6 +76,7 @@ const BUILDINGS = [
 export default function CyberpunkMemory() {
   const { publicKey, connected } = useWallet();
   const connection = useRef(new Connection('https://api.devnet.solana.com'));
+  const { state: gamiState, onWin, cardBackClass } = useGamification();
 
   const [gameState, setGameState] = useState<'title' | 'playing' | 'won'>('title');
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('easy');
@@ -84,9 +95,6 @@ export default function CyberpunkMemory() {
   });
   const [isClaiming, setIsClaiming] = useState(false);
 
-  const [neonCredits, setNeonCredits] = useState(3);
-  const [hackStreak, setHackStreak] = useState(5);
-  const [citySync, setCitySync] = useState(38);
   const [showFlycarWin, setShowFlycarWin] = useState(false);
 
   useEffect(() => {
@@ -101,6 +109,10 @@ export default function CyberpunkMemory() {
       setWalletState((prev) => ({ ...prev, connected: false }));
     }
   }, [connected, publicKey]);
+
+  useEffect(() => {
+    setWalletState((prev) => ({ ...prev, bongaBalance: gamiState.bongaBalance }));
+  }, [gamiState.bongaBalance]);
 
   useEffect(() => {
     localStorage.setItem('gs-preferred-skin', 'cyberpunk');
@@ -148,15 +160,14 @@ export default function CyberpunkMemory() {
 
     setTimeout(() => {
       setShowFlycarWin(false);
-      setCitySync((p) => Math.min(100, p + 18));
-      const reward = Math.floor(totalScore / 4) + (neonCredits > 0 ? 120 : 80);
-      setWalletState((prev) => ({ ...prev, bongaBalance: prev.bongaBalance + reward }));
-      toast.success(`NEON SYNC COMPLETE! +${reward} $BONGA`, {
-        description: `Cleared in ${finalMoves} moves. The city remembers you.`,
+      const pairs = DIFFICULTIES[difficulty].cards;
+      const result = onWin({ moves: finalMoves, pairs, difficulty }, 'cyberpunk');
+      toast.success(`NEON SYNC COMPLETE! +${result.bongaGained} $BONGA`, {
+        description: `+${result.xpGained} XP · ${finalMoves} moves${result.perfect ? ' · PERFECT!' : ''}`,
         duration: 6000,
       });
     }, 2650);
-  }, [moves, streak, neonCredits]);
+  }, [moves, streak, difficulty, onWin]);
 
   const flipCard = useCallback((cardId: number) => {
     if (isProcessing || flippedCards.length === 2) return;
@@ -250,19 +261,6 @@ export default function CyberpunkMemory() {
     }
   }, [connected, publicKey, score]);
 
-  const claimNeonCredit = useCallback(() => {
-    if (neonCredits <= 0) {
-      toast.error('Neon credits exhausted for today');
-      return;
-    }
-    const reward = 65 + Math.floor(hackStreak / 2) * 8;
-    setWalletState((prev) => ({ ...prev, bongaBalance: prev.bongaBalance + reward }));
-    setNeonCredits((d) => d - 1);
-    setHackStreak((s) => s + 1);
-    setCitySync((p) => Math.min(100, p + 6));
-    toast.success(`Neon uplink synced! +${reward} $BONGA`);
-  }, [neonCredits, hackStreak]);
-
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if ((e.key === 'r' || e.key === 'R') && gameState === 'playing') {
@@ -325,6 +323,8 @@ export default function CyberpunkMemory() {
               <div className="w-2 h-2 bg-cyan-400 rounded-full animate-pulse" />
               {walletState.connected ? 'PHANTOM LINKED' : 'GUEST MODE'}
             </div>
+
+            <LevelChip accent="#00f5ff" />
 
             <WalletMultiButton className="wallet-btn !bg-fuchsia-500/10 hover:!bg-fuchsia-500/20 !text-sm !px-5 !py-2 rounded-full border border-fuchsia-400/30" />
 
@@ -398,28 +398,7 @@ export default function CyberpunkMemory() {
               <SkinSwitcher active="cyberpunk" />
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl mx-auto text-left">
-              <button type="button" onClick={claimNeonCredit} className="cursor-pointer group p-5 border border-fuchsia-400/25 hover:border-cyan-400/50 rounded-2xl bg-black/50 transition-all text-left">
-                <div className="text-cyan-400 text-xs tracking-widest">NEON CREDITS</div>
-                <div className="text-4xl font-semibold tabular-nums mt-1">{neonCredits}<span className="text-lg align-super text-white/40">/3</span></div>
-                <div className="text-sm mt-1.5 text-white/60 group-hover:text-white">Sync uplink →</div>
-              </button>
-              <div className="p-5 border border-fuchsia-400/25 rounded-2xl bg-black/50">
-                <div className="text-fuchsia-400 text-xs tracking-widest">HACK STREAK</div>
-                <div className="text-4xl font-semibold tabular-nums mt-1">{hackStreak} <span className="text-lg align-super">days</span></div>
-                <div className="text-sm mt-1.5 text-white/60">+8 $BONGA per day</div>
-              </div>
-              <div className="p-5 border border-fuchsia-400/25 rounded-2xl bg-black/50">
-                <div className="text-purple-400 text-xs tracking-widest">CITY SYNC</div>
-                <div className="flex items-baseline gap-2 mt-1">
-                  <div className="text-4xl font-semibold tabular-nums">{citySync}</div>
-                  <div className="text-xl text-white/60">/100</div>
-                </div>
-                <div className="h-1.5 bg-white/10 rounded mt-3 overflow-hidden">
-                  <div className="h-1.5 bg-gradient-to-r from-fuchsia-500 via-cyan-400 to-purple-500 rounded" style={{ width: `${citySync}%` }} />
-                </div>
-              </div>
-            </div>
+            <TitleGamificationHub accent={CYBER_ACCENT} />
           </div>
         )}
 
@@ -454,7 +433,7 @@ export default function CyberpunkMemory() {
                       onClick={() => flipCard(card.id)}
                     >
                       <div className="card-inner">
-                        <div className="card-front cyber-card-front flex items-center justify-center">
+                        <div className={`card-front cyber-card-front flex items-center justify-center ${cardBackClass}`}>
                           <span className="text-4xl text-cyan-400/50" style={{ textShadow: '0 0 12px #00f5ff' }}>◈</span>
                         </div>
                         <div
