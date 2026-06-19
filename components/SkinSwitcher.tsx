@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-export type SkinId = "cosmic" | "farm" | "cyberpunk" | "ocean" | "dino";
+export type SkinId = "cosmic" | "farm" | "cyberpunk" | "ocean" | "dino" | "safari";
 
 const SKINS = [
   {
@@ -50,6 +50,15 @@ const SKINS = [
     activeClass: "border-lime-500/60 bg-lime-600/10 shadow-[0_0_24px_rgba(249,115,22,0.2)]",
     activeLabel: "text-lime-200/90",
   },
+  {
+    id: "safari" as const,
+    href: "/safari",
+    emoji: "🦁",
+    name: "Jungle Safari",
+    tag: "Vines · roars · wild energy",
+    activeClass: "border-emerald-500/60 bg-emerald-600/10 shadow-[0_0_24px_rgba(34,197,94,0.2)]",
+    activeLabel: "text-emerald-200/90",
+  },
 ];
 
 interface Props {
@@ -73,7 +82,7 @@ export function SkinSwitcher({ active, variant = "dark" }: Props) {
       <p className={`text-[10px] font-mono tracking-[0.35em] uppercase mb-3 ${labelClass}`}>
         Choose your skin
       </p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3">
         {SKINS.map((skin) => {
           const isActive = skin.id === active;
           return (

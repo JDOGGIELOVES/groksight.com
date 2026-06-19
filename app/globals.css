@@ -651,3 +651,192 @@ body {
 .dino-win-trex {
   filter: drop-shadow(0 0 20px rgba(249, 115, 22, 0.7)) drop-shadow(0 0 35px rgba(132, 204, 22, 0.4));
 }
+
+/* ── Jungle Safari skin ── */
+.safari-bg {
+  background: linear-gradient(180deg, #052e16 0%, #0f2918 18%, #14532d 42%, #1a3d2a 68%, #292524 100%);
+  position: relative;
+  overflow: hidden;
+  min-height: 100vh;
+}
+
+.safari-mist {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 90% 50% at 50% 100%, rgba(187, 247, 208, 0.15) 0%, transparent 70%),
+    radial-gradient(ellipse 70% 35% at 15% 55%, rgba(255, 255, 255, 0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 30% at 85% 45%, rgba(255, 255, 255, 0.06) 0%, transparent 55%);
+  animation: safari-mist-drift 14s ease-in-out infinite alternate;
+}
+
+@keyframes safari-mist-drift {
+  from { opacity: 0.55; transform: translateX(-3%); }
+  to { opacity: 0.9; transform: translateX(3%); }
+}
+
+.safari-canopy {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 28vh;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 40% 100% at 10% 0%, rgba(21, 128, 61, 0.55) 0%, transparent 70%),
+    radial-gradient(ellipse 35% 90% at 35% 0%, rgba(22, 163, 74, 0.5) 0%, transparent 65%),
+    radial-gradient(ellipse 38% 95% at 60% 0%, rgba(34, 197, 94, 0.45) 0%, transparent 68%),
+    radial-gradient(ellipse 32% 85% at 88% 0%, rgba(21, 128, 61, 0.5) 0%, transparent 60%);
+}
+
+.safari-tree {
+  position: fixed;
+  bottom: 0;
+  width: 28px;
+  background: linear-gradient(180deg, #166534 0%, #14532d 40%, #422006 100%);
+  border-radius: 40% 40% 0 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.45;
+  transform-origin: bottom center;
+}
+
+.safari-tree::before {
+  content: '';
+  position: absolute;
+  top: -18%;
+  left: -80%;
+  width: 260%;
+  height: 28%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(34, 197, 94, 0.55) 0%, transparent 70%);
+}
+
+.safari-waterfall {
+  position: fixed;
+  right: 6%;
+  bottom: 0;
+  width: 48px;
+  height: 45vh;
+  pointer-events: none;
+  z-index: 0;
+  background: linear-gradient(180deg, rgba(186, 230, 253, 0.5) 0%, rgba(56, 189, 248, 0.35) 40%, rgba(14, 165, 233, 0.2) 100%);
+  border-radius: 4px 4px 0 0;
+  opacity: 0.55;
+  animation: safari-waterfall-flow 2s ease-in-out infinite alternate;
+  box-shadow: 0 0 24px rgba(56, 189, 248, 0.2);
+}
+
+.safari-waterfall::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: -40%;
+  width: 180%;
+  height: 12%;
+  background: radial-gradient(ellipse, rgba(186, 230, 253, 0.4) 0%, transparent 70%);
+  animation: safari-splash 2.5s ease-in-out infinite;
+}
+
+@keyframes safari-waterfall-flow {
+  from { opacity: 0.45; transform: scaleY(0.98); }
+  to { opacity: 0.65; transform: scaleY(1.02); }
+}
+
+@keyframes safari-splash {
+  0%, 100% { transform: scale(1); opacity: 0.5; }
+  50% { transform: scale(1.15); opacity: 0.8; }
+}
+
+.safari-vine {
+  position: fixed;
+  top: 0;
+  width: 6px;
+  background: linear-gradient(180deg, #15803d 0%, #166534 50%, #14532d 100%);
+  border-radius: 0 0 50% 50%;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.5;
+  transform-origin: top center;
+  animation: safari-vine-sway 5s ease-in-out infinite alternate;
+}
+
+@keyframes safari-vine-sway {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(7deg); }
+}
+
+.safari-mist-particles {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.safari-mist-particle {
+  position: absolute;
+  bottom: 10vh;
+  width: 40px;
+  height: 20px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  filter: blur(4px);
+  animation: safari-mist-rise linear infinite;
+}
+
+@keyframes safari-mist-rise {
+  0% { transform: translateY(0) translateX(0); opacity: 0; }
+  15% { opacity: 0.6; }
+  100% { transform: translateY(-90vh) translateX(20px); opacity: 0; }
+}
+
+.safari-card-front {
+  background: linear-gradient(145deg, rgba(21, 128, 61, 0.5) 0%, rgba(41, 37, 36, 0.55) 100%) !important;
+  border: 2px solid rgba(134, 239, 172, 0.4) !important;
+  box-shadow: inset 0 0 18px rgba(255, 255, 255, 0.08);
+}
+
+.safari-card-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(145deg, rgba(15, 41, 24, 0.9) 0%, rgba(41, 37, 36, 0.92) 100%) !important;
+  border: 2px solid rgba(34, 197, 94, 0.5) !important;
+  box-shadow:
+    0 0 18px rgba(34, 197, 94, 0.2),
+    inset 0 0 20px rgba(255, 255, 255, 0.06) !important;
+}
+
+.safari-glow {
+  transition: all 0.4s ease;
+}
+
+.card:hover .safari-glow {
+  box-shadow:
+    0 0 24px rgba(245, 158, 11, 0.35),
+    inset 0 0 16px rgba(255, 255, 255, 0.12) !important;
+}
+
+.card.matched .safari-card-back {
+  border-color: #fde047 !important;
+  box-shadow:
+    0 0 30px rgba(253, 224, 71, 0.45),
+    inset 0 0 18px rgba(255, 255, 255, 0.18) !important;
+}
+
+.safari-title-text {
+  background: linear-gradient(90deg, #86efac, #fbbf24, #fde047, #34d399);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.safari-sub-glow {
+  text-shadow: 0 0 20px rgba(34, 197, 94, 0.45);
+}
+
+.safari-win-lion {
+  filter: drop-shadow(0 0 20px rgba(245, 158, 11, 0.7)) drop-shadow(0 0 35px rgba(34, 197, 94, 0.4));
+}

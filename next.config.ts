@@ -33,6 +33,11 @@ const nextConfig: NextConfig = {
         destination: "/dino",
         permanent: false,
       },
+      {
+        source: "/jungle",
+        destination: "/safari",
+        permanent: false,
+      },
     ];
   },
 };

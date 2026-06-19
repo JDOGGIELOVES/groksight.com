@@ -60,9 +60,21 @@ const SKINS = [
     subtitle: "Jungle · Volcanoes · Roars",
     description:
       "Match dinosaurs across lush prehistoric jungles. T-Rex roars, raptor screeches, volcanic rumbles, and Grok the time-traveling explorer.",
-    badge: "New Skin",
+    badge: "Dino",
     accent: "from-lime-600/25 via-amber-700/20 to-orange-500/20",
     border: "hover:border-lime-500/60",
+  },
+  {
+    id: "safari",
+    href: "/safari",
+    emoji: "🦁",
+    title: "Jungle Safari",
+    subtitle: "Vines · Waterfalls · Wild",
+    description:
+      "Match lions, elephants, gorillas, and jungle wildlife. Roars, bird calls, rustling leaves, waterfalls, and Grok the safari explorer.",
+    badge: "New Skin",
+    accent: "from-emerald-600/25 via-green-700/20 to-amber-600/20",
+    border: "hover:border-emerald-500/60",
   },
 ] as const;
 
@@ -95,7 +107,7 @@ export default function SkinHub() {
             Grok<span className="text-orange-400">Sight</span>
           </h1>
           <p className="text-lg md:text-xl text-white/70 max-w-xl mx-auto">
-            Pick your skin — cosmic void, sunny farm, neon cybercity, calm ocean depths, or prehistoric jungle. Same Grok, different vibe.
+            Pick your skin — six worlds from cosmic void to jungle safari. Same Grok, different vibe.
           </p>
         </div>
 
@@ -111,7 +123,7 @@ export default function SkinHub() {
           </div>
         )}
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5 md:gap-6 max-w-6xl mx-auto">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-5 md:gap-6 max-w-6xl mx-auto">
           {SKINS.map((skin) => (
             <Link
               key={skin.id}
