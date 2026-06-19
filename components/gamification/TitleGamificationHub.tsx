@@ -150,7 +150,7 @@ export function TitleGamificationHub({ accent }: TitleGamificationHubProps) {
                 {state.unlockedCardBacks.length} card backs
               </div>
               <div className="text-[10px] text-white/40 mt-2 leading-relaxed">
-                Wallet claims: {SECURITY_LIMITS.MIN_MATCHES_BEFORE_CLAIM} matches to unlock ·{' '}
+                Phantom / Solflare claims: {SECURITY_LIMITS.MIN_MATCHES_BEFORE_CLAIM} matches to unlock ·{' '}
                 {SECURITY_LIMITS.MAX_WALLET_CLAIMS_PER_24H}/24h · 30m cooldown · you pay network fees
               </div>
             </div>

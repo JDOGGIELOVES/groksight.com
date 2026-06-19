@@ -900,3 +900,22 @@ body {
   0%, 100% { background-position: 0% 50%; }
   50% { background-position: 100% 50%; }
 }
+
+/* Solana wallet adapter — GrokSight polish */
+.wallet-adapter-button {
+  font-family: var(--font-geist-sans) !important;
+  line-height: 1.25 !important;
+}
+
+.wallet-adapter-modal-wrapper {
+  z-index: 200 !important;
+}
+
+.wallet-adapter-modal-title {
+  font-weight: 600 !important;
+}
+
+.wallet-adapter-modal-list .wallet-adapter-button {
+  border-radius: 12px !important;
+  justify-content: flex-start !important;
+}

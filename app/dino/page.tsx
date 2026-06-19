@@ -5,15 +5,13 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { LiveRadioPlayer } from '@/components/audio/LiveRadioPlayer';
 import { playCardFlipSound } from '@/components/audio/cardFlipSound';
 import { SkinSwitcher } from '@/components/SkinSwitcher';
-import { useWallet } from '@solana/wallet-adapter-react';
-import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { DinoCardIcon, DinoWinTrex } from '@/components/dino/DinoCardIcon';
 import { TitleGamificationHub } from '@/components/gamification/TitleGamificationHub';
-import { LevelChip } from '@/components/gamification/LevelChip';
 import { useGamification } from '@/context/GamificationContext';
-import { useWalletClaim } from '@/hooks/useWalletClaim';
+import { WalletHeader } from '@/components/wallet/WalletHeader';
+import { ClaimRewardsButton } from '@/components/wallet/ClaimRewardsButton';
 
 const DINO_ACCENT = {
   primary: '#84cc16',
@@ -27,12 +25,6 @@ interface Card {
   value: string;
   flipped: boolean;
   matched: boolean;
-}
-
-interface WalletState {
-  connected: boolean;
-  address: string;
-  bongaBalance: number;
 }
 
 const CARD_THEMES = [
@@ -79,8 +71,7 @@ const VOLCANOES = [
 ];
 
 export default function DinoMemory() {
-  const { publicKey, connected } = useWallet();
-  const { state: gamiState, onWin, cardBackClass, canStartGame } = useGamification();
+  const { onWin, cardBackClass, canStartGame } = useGamification();
 
   const [gameState, setGameState] = useState<'title' | 'playing' | 'won'>('title');
   const [difficulty, setDifficulty] = useState<'easy' | 'medium' | 'hard'>('easy');
@@ -89,33 +80,10 @@ export default function DinoMemory() {
   const [moves, setMoves] = useState(0);
   const [matches, setMatches] = useState(0);
   const [score, setScore] = useState(0);
-  const { claimRewards, isClaiming, canClaimWallet, claimAmount, claimStatus } = useWalletClaim(score);
   const [streak, setStreak] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const [walletState, setWalletState] = useState<WalletState>({
-    connected: false,
-    address: '',
-    bongaBalance: 1247,
-  });
   const [showDinoWin, setShowDinoWin] = useState(false);
-
-  useEffect(() => {
-    if (connected && publicKey) {
-      const address = publicKey.toBase58();
-      setWalletState((prev) => ({
-        ...prev,
-        connected: true,
-        address: `${address.slice(0, 4)}...${address.slice(-4)}`,
-      }));
-    } else {
-      setWalletState((prev) => ({ ...prev, connected: false }));
-    }
-  }, [connected, publicKey]);
-
-  useEffect(() => {
-    setWalletState((prev) => ({ ...prev, bongaBalance: gamiState.bongaBalance }));
-  }, [gamiState.bongaBalance]);
 
   useEffect(() => {
     localStorage.setItem('gs-preferred-skin', 'dino');
@@ -297,21 +265,14 @@ export default function DinoMemory() {
           </div>
 
           <div className="flex items-center gap-3 flex-wrap justify-end">
-            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-orange-500/10 border border-orange-400/30 text-xs">
-              <div className="w-2 h-2 bg-lime-400 rounded-full animate-pulse" />
-              {walletState.connected ? 'PHANTOM LINKED' : 'GUEST MODE'}
-            </div>
-
-            <LevelChip accent="#84cc16" />
-
-            <WalletMultiButton className="wallet-btn !bg-lime-600/10 hover:!bg-lime-600/20 !text-sm !px-5 !py-2 rounded-full border border-lime-500/30" />
-
-            {walletState.connected && (
-              <div className="text-right text-xs leading-tight">
-                <div className="font-mono text-orange-300">{walletState.address}</div>
-                <div className="text-white/60">{walletState.bongaBalance.toLocaleString()} $BONGA</div>
-              </div>
-            )}
+            <WalletHeader
+              accent={{
+                chip: '#84cc16',
+                button: '!bg-lime-600/10 hover:!bg-lime-600/20 !border-lime-500/30',
+                address: '#fb923c',
+                border: 'rgba(132, 204, 22, 0.3)',
+              }}
+            />
 
             <Link href="/cosmic" onClick={() => localStorage.setItem('gs-preferred-skin', 'cosmic')} className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-orange-500/10 border border-orange-400/30 text-xs text-orange-300 hover:bg-orange-500/20 transition">
               🚀 Cosmic
@@ -447,22 +408,14 @@ export default function DinoMemory() {
               <button onClick={() => startGame(difficulty)} className="px-8 py-2.5 text-sm rounded-2xl border border-orange-400/30 hover:bg-orange-600/15">
                 RESTART {currentConfig.label}
               </button>
-              {walletState.connected && score > 60 && (
-                <button
-                  onClick={async () => {
-                    const result = await claimRewards();
-                    if (result?.ok) {
-                      setScore(0);
-                      setGameState('title');
-                    }
-                  }}
-                  disabled={isClaiming || !canClaimWallet}
-                  title={!canClaimWallet ? claimStatus?.reason : 'You pay the Solana network fee'}
-                  className="px-8 py-2.5 text-sm rounded-2xl bg-gradient-to-r from-lime-500 to-orange-500 text-[#1a2e14] font-medium disabled:opacity-70"
-                >
-                  {isClaiming ? 'CLAIMING...' : `CLAIM ${claimAmount} $BONGA`}
-                </button>
-              )}
+              <ClaimRewardsButton
+                score={score}
+                className="px-8 py-2.5 text-sm rounded-2xl bg-gradient-to-r from-lime-500 to-orange-500 text-[#1a2e14] font-medium disabled:opacity-70"
+                onSuccess={() => {
+                  setScore(0);
+                  setGameState('title');
+                }}
+              />
             </div>
           </>
         )}

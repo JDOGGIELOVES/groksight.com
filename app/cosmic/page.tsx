@@ -4,15 +4,13 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LiveRadioPlayer } from '@/components/audio/LiveRadioPlayer';
 import { playCardFlipSound } from '@/components/audio/cardFlipSound';
-import { useWallet } from '@solana/wallet-adapter-react';
-import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 import { toast } from 'sonner';
-import { useWalletClaim } from '@/hooks/useWalletClaim';
+import { WalletHeader } from '@/components/wallet/WalletHeader';
+import { ClaimRewardsButton } from '@/components/wallet/ClaimRewardsButton';
 import { Play, Square, Star, Zap, Rocket } from 'lucide-react';
 import Link from 'next/link';
 import { SkinSwitcher } from '@/components/SkinSwitcher';
 import { TitleGamificationHub } from '@/components/gamification/TitleGamificationHub';
-import { LevelChip } from '@/components/gamification/LevelChip';
 import { useGamification } from '@/context/GamificationContext';
 
 // Types
@@ -21,12 +19,6 @@ interface Card {
   value: string;
   flipped: boolean;
   matched: boolean;
-}
-
-interface WalletState {
-  connected: boolean;
-  address: string;
-  bongaBalance: number;
 }
 
 const CARD_THEMES = [
@@ -58,8 +50,7 @@ const COSMIC_ACCENT = {
 };
 
 export default function GrokSightMemory() {
-  const { publicKey, connected, disconnect, connect } = useWallet();
-  const { state: gamiState, onWin, cardBackClass, canStartGame } = useGamification();
+  const { onWin, cardBackClass, canStartGame } = useGamification();
 
   // Game State
   const [gameState, setGameState] = useState<'title' | 'playing' | 'won'>('title');
@@ -69,76 +60,11 @@ export default function GrokSightMemory() {
   const [moves, setMoves] = useState(0);
   const [matches, setMatches] = useState(0);
   const [score, setScore] = useState(0);
-  const { claimRewards, isClaiming, canClaimWallet, claimAmount, claimStatus } = useWalletClaim(score);
   const [streak, setStreak] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Wallet State
-  const [walletState, setWalletState] = useState<WalletState>({
-    connected: false,
-    address: '',
-    bongaBalance: 1247,
-  });
-  const [reconnectAttempts, setReconnectAttempts] = useState(0);
-
   // Big Win Animation
   const [showRocketLaunch, setShowRocketLaunch] = useState(false);
-
-  // Wallet connection sync
-  useEffect(() => {
-    if (connected && publicKey) {
-      const address = publicKey.toBase58();
-      setWalletState(prev => ({
-        ...prev,
-        connected: true,
-        address: address.slice(0, 4) + '...' + address.slice(-4),
-      }));
-      setReconnectAttempts(0);
-    } else {
-      setWalletState(prev => ({ ...prev, connected: false }));
-    }
-  }, [connected, publicKey]);
-
-  useEffect(() => {
-    setWalletState((prev) => ({ ...prev, bongaBalance: gamiState.bongaBalance }));
-  }, [gamiState.bongaBalance]);
-
-  // Robust wallet disconnect handling with auto-reconnect
-  useEffect(() => {
-    let reconnectTimeout: NodeJS.Timeout;
-
-    const handleDisconnect = () => {
-      setWalletState(prev => ({ ...prev, connected: false }));
-      toast.error('Wallet disconnected. Attempting to reconnect...', { duration: 4000 });
-
-      if (reconnectAttempts < 3) {
-        reconnectTimeout = setTimeout(() => {
-          setReconnectAttempts(prev => prev + 1);
-          // Attempt reconnect - in real app would use wallet adapter connect
-          if (publicKey) {
-            // Simulate reconnect attempt
-            toast.info('Reconnecting to Phantom...');
-          } else {
-            // Fallback to guest mode
-            toast('Switched to Guest Mode. Connect wallet to claim rewards.', {
-              description: 'Your progress is still saved locally.',
-            });
-          }
-        }, 2500);
-      } else {
-        toast('Unable to reconnect after multiple attempts.', {
-          description: 'Playing in Guest Mode. Connect wallet anytime to claim $BONGA.',
-        });
-      }
-    };
-
-    // Listen for disconnect (simplified - in real would use adapter events)
-    if (!connected && walletState.connected) {
-      handleDisconnect();
-    }
-
-    return () => clearTimeout(reconnectTimeout);
-  }, [connected, reconnectAttempts, publicKey, walletState.connected]);
 
   // Generate Cards
   const generateCards = useCallback((size: number) => {
@@ -298,21 +224,13 @@ export default function GrokSightMemory() {
 
           {/* Wallet + Controls */}
           <div className="flex items-center gap-3">
-            <div className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs">
-              <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-              {walletState.connected ? 'PHANTOM LINKED' : 'GUEST MODE'}
-            </div>
-
-            <LevelChip accent="#ff6b00" />
-
-            <WalletMultiButton className="wallet-btn !bg-white/10 hover:!bg-white/15 !text-sm !px-5 !py-2 rounded-full border border-white/20" />
-
-            {walletState.connected && (
-              <div className="text-right text-xs leading-tight">
-                <div className="font-mono text-orange-400">{walletState.address}</div>
-                <div className="text-white/60">{walletState.bongaBalance.toLocaleString()} $BONGA</div>
-              </div>
-            )}
+            <WalletHeader
+              accent={{
+                chip: '#ff6b00',
+                button: '!bg-white/10 hover:!bg-white/15 !border-white/20',
+                address: '#fb923c',
+              }}
+            />
 
             <Link
               href="/game/farm"
@@ -480,22 +398,14 @@ export default function GrokSightMemory() {
               >
                 RESTART {currentConfig.label}
               </button>
-              {walletState.connected && score > 60 && (
-                <button
-                  onClick={async () => {
-                    const result = await claimRewards();
-                    if (result?.ok) {
-                      setScore(0);
-                      setGameState('title');
-                    }
-                  }}
-                  disabled={isClaiming || !canClaimWallet}
-                  title={!canClaimWallet ? claimStatus?.reason : 'You pay the Solana network fee'}
-                  className="px-8 py-2.5 text-sm rounded-2xl bg-orange-500 text-black font-medium flex items-center gap-2 disabled:opacity-70"
-                >
-                  {isClaiming ? 'CLAIMING...' : `CLAIM ${claimAmount} $BONGA`}
-                </button>
-              )}
+              <ClaimRewardsButton
+                score={score}
+                className="px-8 py-2.5 text-sm rounded-2xl bg-orange-500 text-black font-medium flex items-center gap-2 disabled:opacity-70"
+                onSuccess={() => {
+                  setScore(0);
+                  setGameState('title');
+                }}
+              />
             </div>
           </>
         )}

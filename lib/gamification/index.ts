@@ -8,3 +8,4 @@ export * from './storage';
 export * from './engine';
 export * from './security';
 export * from './walletClaim';
+export * from './guestClaim';

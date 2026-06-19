@@ -1,19 +1,21 @@
 'use client';
 
 import { WalletAdapterNetwork } from '@solana/wallet-adapter-base';
-import { PhantomWalletAdapter } from '@solana/wallet-adapter-wallets';
+import { PhantomWalletAdapter, SolflareWalletAdapter } from '@solana/wallet-adapter-wallets';
 import { ConnectionProvider, WalletProvider } from '@solana/wallet-adapter-react';
 import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
-import { clusterApiUrl } from '@solana/web3.js';
 import { useMemo } from 'react';
 import { Toaster } from 'sonner';
 import '@solana/wallet-adapter-react-ui/styles.css';
 import { GamificationProvider } from '@/context/GamificationContext';
+import { WALLET_ENDPOINT, WALLET_NETWORK } from '@/lib/wallet/config';
 
 export function Providers({ children }: { children: React.ReactNode }) {
-  const network = WalletAdapterNetwork.Devnet;
-  const endpoint = useMemo(() => clusterApiUrl(network), [network]);
-  const wallets = useMemo(() => [new PhantomWalletAdapter()], []);
+  const endpoint = WALLET_ENDPOINT;
+  const wallets = useMemo(
+    () => [new PhantomWalletAdapter(), new SolflareWalletAdapter({ network: WALLET_NETWORK })],
+    []
+  );
 
   return (
     <ConnectionProvider endpoint={endpoint}>
