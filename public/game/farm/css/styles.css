@@ -301,6 +301,17 @@ body {
   transform: scale(1.03);
 }
 
+.btn-skin-dino {
+  background: rgba(26, 46, 20, 0.92);
+  color: #f97316;
+  border-color: rgba(132, 204, 22, 0.45);
+}
+
+.btn-skin-dino:hover {
+  background: rgba(36, 59, 26, 0.95);
+  transform: scale(1.03);
+}
+
 .skin-hint {
   font-size: 0.8rem;
   color: var(--text-muted);

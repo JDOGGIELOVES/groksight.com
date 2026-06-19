@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 
-export type SkinId = "cosmic" | "farm" | "cyberpunk" | "ocean";
+export type SkinId = "cosmic" | "farm" | "cyberpunk" | "ocean" | "dino";
 
 const SKINS = [
   {
@@ -41,6 +41,15 @@ const SKINS = [
     activeClass: "border-teal-400/60 bg-teal-500/10 shadow-[0_0_24px_rgba(45,212,191,0.18)]",
     activeLabel: "text-teal-200/90",
   },
+  {
+    id: "dino" as const,
+    href: "/dino",
+    emoji: "🦖",
+    name: "Dino Prehistoric",
+    tag: "Jungle · roars · volcanoes",
+    activeClass: "border-lime-500/60 bg-lime-600/10 shadow-[0_0_24px_rgba(249,115,22,0.2)]",
+    activeLabel: "text-lime-200/90",
+  },
 ];
 
 interface Props {
@@ -60,11 +69,11 @@ export function SkinSwitcher({ active, variant = "dark" }: Props) {
       : "border-slate-300 bg-white/80 hover:border-slate-400";
 
   return (
-    <div className="w-full max-w-4xl mx-auto">
+    <div className="w-full max-w-6xl mx-auto">
       <p className={`text-[10px] font-mono tracking-[0.35em] uppercase mb-3 ${labelClass}`}>
         Choose your skin
       </p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
         {SKINS.map((skin) => {
           const isActive = skin.id === active;
           return (

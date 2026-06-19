@@ -23,6 +23,16 @@ const nextConfig: NextConfig = {
         destination: "/ocean",
         permanent: false,
       },
+      {
+        source: "/prehistoric",
+        destination: "/dino",
+        permanent: false,
+      },
+      {
+        source: "/dinosaurs",
+        destination: "/dino",
+        permanent: false,
+      },
     ];
   },
 };

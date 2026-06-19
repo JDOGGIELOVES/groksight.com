@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "GrokSight | groksight.com",
-  description: "GrokSight memory games — Cosmic Memory, Animal Match farmyard, Cyberpunk Neon City, and Underwater Ocean. Pick your skin and play with Grok.",
+  description: "GrokSight memory games — Cosmic Memory, Animal Match farmyard, Cyberpunk Neon City, Underwater Ocean, and Dino Prehistoric. Pick your skin and play with Grok.",
   icons: {
     icon: "/favicon.ico",
   },
