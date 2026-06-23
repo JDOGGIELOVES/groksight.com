@@ -21,6 +21,8 @@ import { WalletHeader } from '@/components/wallet/WalletHeader';
 import { BongaShopModal } from '@/components/gamification/BongaShopModal';
 import { GameEndBar } from '@/components/gamification/GameEndBar';
 import { WinCelebrationFx } from '@/components/gamification/WinCelebrationFx';
+import { MemoryTutorial } from '@/components/game/MemoryTutorial';
+import { useMemoryTutorial } from '@/hooks/useMemoryTutorial';
 
 const DINO_ACCENT = {
   primary: '#84cc16',
@@ -76,6 +78,7 @@ const VOLCANOES = [
 export default function DinoMemory() {
   const { onWin, cardBackClass, canStartGame, isGridUnlocked, getGridProgress } = useGamification();
   const { showStartFlavor, showWinFlavor, onMismatch, resetMismatchCounter } = useMemoryGameFlavor('dino');
+  const { tutorialOpen, runWithTutorial, completeTutorial } = useMemoryTutorial({ showOnFirstVisit: true });
 
   const [gameState, setGameState] = useState<'title' | 'playing' | 'won'>('title');
   const [gridLevelId, setGridLevelId] = useState<GridLevelId>('3x3');
@@ -104,32 +107,41 @@ export default function DinoMemory() {
     }));
   }, []);
 
-  const startGame = useCallback((levelId: GridLevelId) => {
-    const rate = canStartGame();
-    if (!rate.allowed) {
-      toast.info('Take a short break', { description: rate.reason });
-      return;
-    }
-    if (!isGridUnlocked(levelId)) {
-      const prog = getGridProgress(levelId);
-      toast.info('Grid locked', {
-        description: prog
-          ? `Win ${prog.level.label} ${prog.required} times to unlock ${prog.nextLevel?.label}.`
-          : 'Keep playing to unlock this grid.',
-      });
-      return;
-    }
-    const config = GRID_LEVEL_BY_ID[levelId];
-    setGridLevelId(levelId);
-    setCards(generateCards(levelId));
-    setFlippedCards([]);
-    setMoves(0);
-    setMatches(0);
-    setScore(0);
-    setGameState('playing');
-    resetMismatchCounter();
-    showStartFlavor(levelId);
-  }, [generateCards, canStartGame, isGridUnlocked, getGridProgress, resetMismatchCounter, showStartFlavor]);
+  const beginPlaying = useCallback(
+    (levelId: GridLevelId) => {
+      setGridLevelId(levelId);
+      setCards(generateCards(levelId));
+      setFlippedCards([]);
+      setMoves(0);
+      setMatches(0);
+      setScore(0);
+      setGameState('playing');
+      resetMismatchCounter();
+      showStartFlavor(levelId);
+    },
+    [generateCards, resetMismatchCounter, showStartFlavor]
+  );
+
+  const startGame = useCallback(
+    (levelId: GridLevelId) => {
+      const rate = canStartGame();
+      if (!rate.allowed) {
+        toast.info('Take a short break', { description: rate.reason });
+        return;
+      }
+      if (!isGridUnlocked(levelId)) {
+        const prog = getGridProgress(levelId);
+        toast.info('Grid locked', {
+          description: prog
+            ? `Win ${prog.level.label} ${prog.required} times to unlock ${prog.nextLevel?.label}.`
+            : 'Keep playing to unlock this grid.',
+        });
+        return;
+      }
+      runWithTutorial(() => beginPlaying(levelId));
+    },
+    [beginPlaying, canStartGame, getGridProgress, isGridUnlocked, runWithTutorial]
+  );
 
   const handleWin = useCallback((finalMoves: number) => {
     const baseScore = 1200 - finalMoves * 25;
@@ -143,7 +155,7 @@ export default function DinoMemory() {
     setTimeout(() => {
       setShowDinoWin(false);
       const level = GRID_LEVEL_BY_ID[gridLevelId];
-      const result = onWin({ moves: finalMoves, pairs: level.pairs, gridLevelId }, 'dino');
+      const result = onWin({ moves: finalMoves, pairs: level.pairs, gridLevelId, score: totalScore }, 'dino');
       showWinFlavor(result, finalMoves);
     }, 2800);
   }, [moves, streak, gridLevelId, onWin, showWinFlavor]);
@@ -368,9 +380,9 @@ export default function DinoMemory() {
 
             <div className="memory-board-wrap relative">
               <div
-                className="memory-board grid gap-3 p-5 bg-[#1a2e14]/60 border border-lime-600/30 rounded-3xl shadow-[0_0_40px_rgba(249,115,22,0.1),inset_0_0_30px_rgba(132,204,22,0.06)]"
+                className="memory-board bg-[#1a2e14]/60 border border-lime-600/30 rounded-3xl shadow-[0_0_40px_rgba(249,115,22,0.1),inset_0_0_30px_rgba(132,204,22,0.06)]"
                 data-cols={currentConfig.cols}
-                style={{ gridTemplateColumns: `repeat(${currentConfig.cols}, 1fr)` }}
+                data-rows={currentConfig.rows}
               >
                 {cards.map((card) => {
                   const theme = CARD_THEMES.find((t) => t.value === card.value.split('~')[0])!;
@@ -382,18 +394,24 @@ export default function DinoMemory() {
                       disabled={isProcessing}
                       onFlip={() => flipCard(card.id)}
                       frontClassName={`dino-card-front flex items-center justify-center ${cardBackClass}`}
-                      backClassName="dino-card-back dino-glow flex flex-col items-center justify-center gap-0.5 text-center p-1"
+                      backClassName="dino-card-back dino-glow memory-theme-card-back"
                       backStyle={{
                         borderColor: theme.color,
                         boxShadow: `0 0 22px ${theme.color}55, inset 0 0 18px ${theme.color}22`,
                       }}
                       front={
-                        <span className="text-4xl text-lime-300/50" style={{ textShadow: '0 0 12px #84cc16' }}>🦴</span>
+                        <div className="memory-card-icon-wrap">
+                          <span className="memory-card-face-mark text-lime-300/50" style={{ textShadow: '0 0 12px #84cc16' }}>🦴</span>
+                        </div>
                       }
                       back={
                         <>
-                          <DinoCardIcon type={theme.value} color={theme.color} />
-                          <div className="dino-card-label" style={{ color: theme.color }}>{theme.label}</div>
+                          <div className="memory-card-icon-wrap">
+                            <DinoCardIcon type={theme.value} color={theme.color} className="dino-card-art" />
+                          </div>
+                          <div className="dino-card-label memory-card-label" style={{ color: theme.color }}>
+                            {theme.label}
+                          </div>
                         </>
                       }
                     />
@@ -410,6 +428,9 @@ export default function DinoMemory() {
             <GameEndBar
               score={score}
               accent={DINO_ACCENT}
+              gridLevelId={gridLevelId}
+              gameComplete={gameState === 'won'}
+              onNextLevel={(id) => startGame(id)}
               onShopOpen={() => setShopOpen(true)}
               onEnd={() => setGameState('title')}
               onRestart={() => startGame(gridLevelId)}
@@ -479,6 +500,7 @@ export default function DinoMemory() {
       </div>
 
       <BongaShopModal open={shopOpen} onClose={() => setShopOpen(false)} accent={DINO_ACCENT} skinId="dino" />
+      <MemoryTutorial open={tutorialOpen} theme="dino" onComplete={completeTutorial} />
 
       <div className="text-center text-[10px] text-lime-500/40 pb-10 font-mono tracking-widest relative z-10">
         GROKSIGHT.COM — DINO PREHISTORIC — POWERED BY GROK EXPLORER

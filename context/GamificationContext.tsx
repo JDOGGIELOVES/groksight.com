@@ -142,6 +142,17 @@ export function GamificationProvider({ children }: { children: React.ReactNode }
           duration: 5000,
         });
       }
+      if (result.suspiciousActivity) {
+        toast.warning('Activity review', {
+          description: 'Too many perfect games detected — rewards reduced for 24h. On-chain claims paused.',
+          duration: 7000,
+        });
+      } else if (result.rewardPenaltyApplied) {
+        toast.info('Reduced rewards active', {
+          description: 'Previous activity flag — earning 25% $BONGA until the review window ends.',
+          duration: 5000,
+        });
+      }
       return result;
     },
     [refresh]

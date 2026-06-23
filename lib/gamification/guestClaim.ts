@@ -1,3 +1,4 @@
+import { checkForSuspiciousActivity, SUSPICIOUS_ACTIVITY_MESSAGE } from './gameHistory';
 import { SECURITY_LIMITS } from './security';
 import { loadGamificationState, saveGamificationState } from './storage';
 import { previewClaimAmount } from './walletClaim';
@@ -17,6 +18,10 @@ export function executeGuestClaim(score: number): GuestClaimResult {
       ok: false,
       error: `Play ${SECURITY_LIMITS.MIN_MATCHES_BEFORE_CLAIM - state.totalWins} more matches to unlock vault claims.`,
     };
+  }
+
+  if (checkForSuspiciousActivity()) {
+    return { ok: false, error: SUSPICIOUS_ACTIVITY_MESSAGE };
   }
 
   const claimAmount = previewClaimAmount(score);

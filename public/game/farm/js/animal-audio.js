@@ -9,7 +9,7 @@ const AnimalAudio = (() => {
 
   let radio = null;
   let flipCtx = null;
-  let enabled = true;
+  let enabled = false;
   let volume = 0.75;
   let unlocked = false;
   let reconnectTimer = null;
@@ -144,7 +144,6 @@ const AnimalAudio = (() => {
     unlocked = true;
     await ensureFlipCtx();
     applyVolume();
-    if (enabled && volume > 0) startRadio();
     return true;
   }
 

@@ -96,5 +96,15 @@ const Confetti = (() => {
     }
   }
 
-  return { init, burst };
+  function stop() {
+    pieces = [];
+    running = false;
+    if (animFrame != null) {
+      cancelAnimationFrame(animFrame);
+      animFrame = null;
+    }
+    if (ctx && canvas) ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  return { init, burst, stop };
 })();

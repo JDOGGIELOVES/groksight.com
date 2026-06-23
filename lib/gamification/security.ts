@@ -1,8 +1,10 @@
+import { isSuspicionFlagActive } from './gameHistory';
 import type { GamificationState } from './types';
 
 export const SECURITY_LIMITS = {
   MAX_WALLET_CLAIMS_PER_24H: 3,
   MIN_MATCHES_BEFORE_CLAIM: 20,
+  MIN_VAULT_FOR_ONCHAIN_CLAIM: 5000,
   CLAIM_COOLDOWN_MS: 30 * 60 * 1000,
   MAX_GAMES_PER_HOUR: 50,
   WINDOW_24H_MS: 24 * 60 * 60 * 1000,
@@ -31,6 +33,9 @@ export interface WalletClaimStatus {
   cooldownMs: number;
   matchesPlayed: number;
   matchesRequired: number;
+  vaultBalance: number;
+  vaultRequired: number;
+  vaultShortfall: number;
 }
 
 export interface GameRateStatus {
@@ -176,7 +181,8 @@ export function canPlayGame(): GameRateStatus {
 
 export function getWalletClaimStatus(
   walletAddress: string,
-  totalWins: number
+  totalWins: number,
+  vaultBalance = 0
 ): WalletClaimStatus {
   const meta = loadMeta();
   const key = walletAddress.slice(0, 44);
@@ -187,6 +193,8 @@ export function getWalletClaimStatus(
   const cooldownMs = lastClaim
     ? Math.max(0, SECURITY_LIMITS.CLAIM_COOLDOWN_MS - (now() - lastClaim))
     : 0;
+  const vaultRequired = SECURITY_LIMITS.MIN_VAULT_FOR_ONCHAIN_CLAIM;
+  const vaultShortfall = Math.max(0, vaultRequired - vaultBalance);
 
   const base = {
     claimsUsed24h,
@@ -194,7 +202,26 @@ export function getWalletClaimStatus(
     cooldownMs,
     matchesPlayed: totalWins,
     matchesRequired: SECURITY_LIMITS.MIN_MATCHES_BEFORE_CLAIM,
+    vaultBalance,
+    vaultRequired,
+    vaultShortfall,
   };
+
+  if (vaultBalance < vaultRequired) {
+    return {
+      ...base,
+      allowed: false,
+      reason: `Vault needs ${vaultShortfall.toLocaleString()} more $BONGA (${vaultRequired.toLocaleString()} minimum for on-chain claims).`,
+    };
+  }
+
+  if (isSuspicionFlagActive()) {
+    return {
+      ...base,
+      allowed: false,
+      reason: 'Account flagged for suspicious perfect-game activity. On-chain claims paused for 24h.',
+    };
+  }
 
   if (totalWins < SECURITY_LIMITS.MIN_MATCHES_BEFORE_CLAIM) {
     return {

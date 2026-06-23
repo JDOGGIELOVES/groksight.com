@@ -66,8 +66,19 @@ const BongaShop = (() => {
       }
     }
 
+    const burnedAmount = burn(item.price);
+    if (typeof BurnLedger !== 'undefined') {
+      BurnLedger.recordBurnEvent({
+        amount: burnedAmount,
+        itemName: item.name,
+        itemId: item.id,
+        price: item.price,
+      });
+      BurnLedger.reportCommunityBurn(burnedAmount);
+    }
+
     Gamification.saveState(s);
-    return { ok: true, burned: burn(item.price), item };
+    return { ok: true, burned: burnedAmount, item };
   }
 
   function renderPanel(container) {
@@ -75,8 +86,14 @@ const BongaShop = (() => {
     const s = Gamification.loadState();
     container.innerHTML = `
       <div class="gami-shop-head">
-        <strong>${s.bongaBalance.toLocaleString()} $BONGA</strong>
-        <span>${Math.round(BURN_RATE * 100)}% burned per purchase</span>
+        <div>
+          <strong>${s.bongaBalance.toLocaleString()} $BONGA</strong>
+          <span>${Math.round(BURN_RATE * 100)}% burned per purchase</span>
+        </div>
+        <div class="gami-shop-burn-stats">
+          <span>${(s.bongaBurned || 0).toLocaleString()} burned</span>
+          <span id="gami-forge-burn" class="gami-forge-burn">… forge</span>
+        </div>
       </div>
       <div class="gami-shop-grid">
         ${CATALOG.map((item) => {
@@ -95,6 +112,15 @@ const BongaShop = (() => {
         }).join('')}
       </div>
     `;
+    if (typeof BurnLedger !== 'undefined') {
+      BurnLedger.fetchCommunityBurnStats().then((data) => {
+        const el = container.querySelector('#gami-forge-burn');
+        if (!el || !data) return;
+        const total = data.communityBurned || 0;
+        el.textContent = `${total.toLocaleString()} forge`;
+      });
+    }
+
     container.querySelectorAll('.gami-shop-buy').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-shop-id');

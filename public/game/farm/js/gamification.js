@@ -104,11 +104,17 @@ const Gamification = (() => {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY));
       if (!raw) return defaultState();
+      let state;
       if (typeof Security !== 'undefined') {
         const unwrapped = Security.unwrapFromStorage(raw);
-        if (unwrapped) return normalizeState(unwrapped);
+        state = normalizeState(unwrapped || raw);
+      } else {
+        state = normalizeState(raw);
       }
-      return normalizeState(raw);
+      if (typeof BurnLedger !== 'undefined' && BurnLedger.reconcileBurnTotals(state)) {
+        saveState(state);
+      }
+      return state;
     } catch {
       return defaultState();
     }
@@ -227,7 +233,7 @@ const Gamification = (() => {
     return { alreadyClaimed: false, streak: s.loginStreak, points, xp, bonga, newAchievements: newIds };
   }
 
-  function recordWin({ skin, moves, pairs, gridLevelId, difficulty }) {
+  function recordWin({ skin, moves, pairs, gridLevelId, difficulty, score }) {
     if (typeof Security !== 'undefined') {
       const rate = Security.canPlayGame();
       if (!rate.allowed) {
@@ -247,8 +253,12 @@ const Gamification = (() => {
     const perfect = moves <= pairs;
     const diffKey = difficulty || (typeof GridProgression !== 'undefined' ? GridProgression.xpTier(pairs) : 'easy');
     const diffXp = DIFFICULTY_XP[diffKey] || 35;
+
+    const penaltyMult =
+      typeof GameHistory !== 'undefined' ? GameHistory.penaltyMultiplier() : 1;
+
     const xpGained = Math.floor((diffXp + (perfect ? 45 : 0) + Math.min(30, s.loginStreak * 4)) * themeBoost(s.level));
-    const bongaGained = Math.floor(25 + diffXp * 0.5 + (perfect ? 40 : 0));
+    const bongaGained = Math.floor((25 + diffXp * 0.5 + (perfect ? 40 : 0)) * penaltyMult);
     s.totalWins += 1;
     s.winsBySkin[skin] = (s.winsBySkin[skin] || 0) + 1;
     if (perfect) {
@@ -269,7 +279,17 @@ const Gamification = (() => {
     }
     const newIds = evaluateAchievements(s);
     saveState(s);
-    return { xpGained, bongaGained, perfect, newAchievements: newIds, level: s.level, newlyUnlockedGrid };
+    return {
+      xpGained,
+      bongaGained,
+      perfect,
+      newAchievements: newIds,
+      level: s.level,
+      newlyUnlockedGrid,
+      suspiciousActivity:
+        typeof GameHistory !== 'undefined' && GameHistory.checkForSuspiciousActivity(),
+      rewardPenaltyApplied: penaltyMult < 1,
+    };
   }
 
   function getCardBackClass() {
@@ -288,11 +308,19 @@ const Gamification = (() => {
     });
   }
 
+  function persistSyncUnlocks(state) {
+    const unlocksBefore = state.unlockedCardBacks.length;
+    const levelBefore = state.level;
+    syncLevelUnlocks(state);
+    if (state.unlockedCardBacks.length > unlocksBefore || state.level !== levelBefore) {
+      saveState(state);
+    }
+    return state;
+  }
+
   function renderTitlePanel(container) {
     if (!container) return;
-    const s = loadState();
-    syncLevelUnlocks(s);
-    saveState(s);
+    const s = persistSyncUnlocks(loadState());
     const preview = previewDaily(s);
     const prog = xpProgress(s.xp, s.level);
     const canClaim = canClaimDaily(s);
@@ -313,6 +341,7 @@ const Gamification = (() => {
         <div class="gami-stats-row">
           <span>${s.totalWins} wins</span>
           <span>${s.bongaBalance.toLocaleString()} $BONGA</span>
+          <span>${(s.bongaBurned || 0).toLocaleString()} burned</span>
         </div>
         <div class="gami-daily">
           <div class="gami-daily-head">
@@ -368,7 +397,6 @@ const Gamification = (() => {
   function getSnapshot() {
     const s = loadState();
     syncLevelUnlocks(s);
-    saveState(s);
     return s;
   }
 

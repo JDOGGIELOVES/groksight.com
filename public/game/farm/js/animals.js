@@ -25,18 +25,18 @@ const ANIMALS = [
 
 const ART = {
   outline: '#3D4F5F',
-  stroke: 2.6,
+  stroke: 3,
 };
 
 function svgWrap(body) {
-  return `<svg viewBox="0 0 128 128" class="animal-art" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${body}</svg>`;
+  return `<svg viewBox="0 0 128 128" class="animal-art" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g>${body}</g></svg>`;
 }
 
-function eyes(lx, ly, rx, ry, r = 7) {
+function eyes(lx, ly, rx, ry, r = 8) {
   const hl = (cx, cy) => `
-    <circle cx="${cx}" cy="${cy}" r="${r + 2.5}" fill="#fff" stroke="${ART.outline}" stroke-width="1.8"/>
-    <circle cx="${cx}" cy="${cy + 0.5}" r="${r * 0.55}" fill="#2D3436"/>
-    <circle cx="${cx + 2}" cy="${cy - 2}" r="${r * 0.22}" fill="#fff"/>`;
+    <circle cx="${cx}" cy="${cy}" r="${r + 3}" fill="#fff" stroke="${ART.outline}" stroke-width="2"/>
+    <circle cx="${cx + 1.5}" cy="${cy + 0.5}" r="${r * 0.58}" fill="#2D3436"/>
+    <circle cx="${cx + 3}" cy="${cy - 2.5}" r="${r * 0.26}" fill="#fff"/>`;
   return hl(lx, ly) + hl(rx, ry);
 }
 

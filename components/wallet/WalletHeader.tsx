@@ -1,70 +1,86 @@
 'use client';
 
-import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
+import { WalletConnectButton } from '@/components/wallet/WalletConnectButton';
+import { GuestSessionReminder } from '@/components/wallet/GuestSessionReminder';
 import { LevelChip } from '@/components/gamification/LevelChip';
 import { useWalletIntegration } from '@/hooks/useWalletIntegration';
-import { formatSol } from '@/lib/wallet/config';
 
 export interface WalletHeaderAccent {
   chip: string;
-  button: string;
+  button?: string;
   address: string;
   border?: string;
 }
 
 interface WalletHeaderProps {
   accent: WalletHeaderAccent;
+  compact?: boolean;
 }
 
-export function WalletHeader({ accent }: WalletHeaderProps) {
+export function WalletHeader({ accent, compact }: WalletHeaderProps) {
   const {
     connected,
     connecting,
     shortAddress,
-    solBalance,
-    bongaBalance,
+    onChainBonga,
+    vaultBonga,
     statusLabel,
     statusColor,
     walletName,
+    guestMode,
   } = useWalletIntegration();
 
+  const displayBonga = connected && onChainBonga !== null ? onChainBonga : vaultBonga;
+  const bongaLabel = connected && onChainBonga !== null ? 'on-chain' : 'vault';
+
   return (
-    <div className="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
+    <>
+      <GuestSessionReminder />
+      <div className="flex items-center gap-2 sm:gap-3 flex-wrap justify-end">
       <div
-        className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border text-xs"
+        className={`${compact ? 'hidden sm:flex' : 'hidden md:flex'} items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border text-xs`}
         style={{ borderColor: accent.border ?? 'rgba(255,255,255,0.1)' }}
       >
-        <div className={`w-2 h-2 rounded-full animate-pulse ${statusColor}`} />
-        <span className="text-white/70">{statusLabel}</span>
+        <div className={`w-2 h-2 rounded-full ${connecting ? 'animate-pulse' : ''} ${statusColor}`} />
+        <span className="text-white/70 font-mono tracking-wide">{statusLabel}</span>
       </div>
 
       <LevelChip accent={accent.chip} />
 
-      <WalletMultiButton
-        className={`wallet-btn !text-sm !px-4 sm:!px-5 !py-2 rounded-full border ${accent.button}`}
+      <WalletConnectButton
+        size={compact ? 'sm' : 'md'}
+        className={
+          accent.button
+            ? `!rounded-full border font-medium ${accent.button}`
+            : undefined
+        }
       />
 
-      {connected && (
-        <div className="text-right text-xs leading-tight min-w-[88px]">
-          <div className="font-mono" style={{ color: accent.address }}>
+      {connected ? (
+        <div className="text-right text-xs leading-tight min-w-[92px]">
+          <div className="font-mono font-medium" style={{ color: accent.address }}>
             {shortAddress}
           </div>
-          <div className="text-white/55">
-            {solBalance !== null ? `${formatSol(solBalance)} SOL` : '… SOL'}
+          <div className="text-white/60 tabular-nums">
+            {displayBonga.toLocaleString()} $BONGA
+            <span className="text-white/35 ml-1">({bongaLabel})</span>
           </div>
-          <div className="text-white/60">{bongaBalance.toLocaleString()} $BONGA</div>
+          <div className="text-[10px] text-emerald-400/80">{walletName}</div>
         </div>
-      )}
-
-      {!connected && !connecting && (
-        <div className="hidden sm:block text-right text-[10px] text-white/45 max-w-[120px] leading-snug">
-          Guest vault · {bongaBalance.toLocaleString()} $BONGA
+      ) : (
+        <div className="text-right text-[10px] text-white/45 max-w-[160px] leading-snug hidden sm:block">
+          {guestMode && (
+            <>
+              <span className="text-amber-200/80 font-medium">Guest · browser-only vault</span>
+              <br />
+              {vaultBonga.toLocaleString()} $BONGA saved locally
+              <br />
+              Same device &amp; browser to keep it
+            </>
+          )}
         </div>
-      )}
-
-      {connecting && (
-        <span className="text-[10px] text-amber-300/90 font-mono">Opening {walletName}…</span>
       )}
     </div>
+    </>
   );
 }

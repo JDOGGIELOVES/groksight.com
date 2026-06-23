@@ -36,10 +36,18 @@ export function MemoryCard({
   const handleActivate = useCallback(() => {
     if (matched || disabled) return;
     const now = Date.now();
-    if (now - lastActivate.current < 260) return;
+    if (now - lastActivate.current < 220) return;
     lastActivate.current = now;
     onFlip();
   }, [disabled, matched, onFlip]);
+
+  const handlePointerUp = useCallback(
+    (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      handleActivate();
+    },
+    [handleActivate]
+  );
 
   const inactive = matched || disabled;
 
@@ -50,8 +58,14 @@ export function MemoryCard({
       aria-pressed={flipped}
       aria-disabled={inactive}
       tabIndex={inactive ? -1 : 0}
-      className={`card ${flipped ? 'flipped' : ''} ${matched ? 'matched' : ''} ${inactive ? 'card-inactive' : ''}`}
-      onClick={handleActivate}
+      className={`card card-touch-target w-full h-full ${flipped ? 'flipped' : ''} ${matched ? 'matched' : ''} ${inactive ? 'card-inactive' : ''}`}
+      onPointerUp={handlePointerUp}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleActivate();
+        }
+      }}
     >
       <div className="card-inner">
         <div className={`card-front ${frontClassName}`} style={frontStyle}>{front}</div>

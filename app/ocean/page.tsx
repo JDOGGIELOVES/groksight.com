@@ -15,7 +15,9 @@ import { buildMemoryDeck } from '@/lib/game/memoryDeck';
 import { GRID_LEVEL_BY_ID, type GridLevelId } from '@/lib/gamification/gridProgression';
 import { FlavorTip } from '@/components/game/FlavorTip';
 import { MemoryCard } from '@/components/game/MemoryCard';
+import { MemoryTutorial } from '@/components/game/MemoryTutorial';
 import { useMemoryGameFlavor } from '@/hooks/useMemoryGameFlavor';
+import { useMemoryTutorial } from '@/hooks/useMemoryTutorial';
 import { WalletHeader } from '@/components/wallet/WalletHeader';
 import { BongaShopModal } from '@/components/gamification/BongaShopModal';
 import { GameEndBar } from '@/components/gamification/GameEndBar';
@@ -70,6 +72,7 @@ const KELP = [
 export default function OceanMemory() {
   const { onWin, cardBackClass, canStartGame, isGridUnlocked, getGridProgress } = useGamification();
   const { showStartFlavor, showWinFlavor, onMismatch, resetMismatchCounter } = useMemoryGameFlavor('ocean');
+  const { tutorialOpen, runWithTutorial, completeTutorial } = useMemoryTutorial({ showOnFirstVisit: true });
 
   const [gameState, setGameState] = useState<'title' | 'playing' | 'won'>('title');
   const [gridLevelId, setGridLevelId] = useState<GridLevelId>('3x3');
@@ -98,32 +101,41 @@ export default function OceanMemory() {
     }));
   }, []);
 
-  const startGame = useCallback((levelId: GridLevelId) => {
-    const rate = canStartGame();
-    if (!rate.allowed) {
-      toast.info('Take a short break', { description: rate.reason });
-      return;
-    }
-    if (!isGridUnlocked(levelId)) {
-      const prog = getGridProgress(levelId);
-      toast.info('Grid locked', {
-        description: prog
-          ? `Win ${prog.level.label} ${prog.required} times to unlock ${prog.nextLevel?.label}.`
-          : 'Keep playing to unlock this grid.',
-      });
-      return;
-    }
-    const config = GRID_LEVEL_BY_ID[levelId];
-    setGridLevelId(levelId);
-    setCards(generateCards(levelId));
-    setFlippedCards([]);
-    setMoves(0);
-    setMatches(0);
-    setScore(0);
-    setGameState('playing');
-    resetMismatchCounter();
-    showStartFlavor(levelId);
-  }, [generateCards, canStartGame, isGridUnlocked, getGridProgress, resetMismatchCounter, showStartFlavor]);
+  const beginPlaying = useCallback(
+    (levelId: GridLevelId) => {
+      setGridLevelId(levelId);
+      setCards(generateCards(levelId));
+      setFlippedCards([]);
+      setMoves(0);
+      setMatches(0);
+      setScore(0);
+      setGameState('playing');
+      resetMismatchCounter();
+      showStartFlavor(levelId);
+    },
+    [generateCards, resetMismatchCounter, showStartFlavor]
+  );
+
+  const startGame = useCallback(
+    (levelId: GridLevelId) => {
+      const rate = canStartGame();
+      if (!rate.allowed) {
+        toast.info('Take a short break', { description: rate.reason });
+        return;
+      }
+      if (!isGridUnlocked(levelId)) {
+        const prog = getGridProgress(levelId);
+        toast.info('Grid locked', {
+          description: prog
+            ? `Win ${prog.level.label} ${prog.required} times to unlock ${prog.nextLevel?.label}.`
+            : 'Keep playing to unlock this grid.',
+        });
+        return;
+      }
+      runWithTutorial(() => beginPlaying(levelId));
+    },
+    [beginPlaying, canStartGame, getGridProgress, isGridUnlocked, runWithTutorial]
+  );
 
   const handleWin = useCallback((finalMoves: number) => {
     const baseScore = 1200 - finalMoves * 25;
@@ -137,7 +149,7 @@ export default function OceanMemory() {
     setTimeout(() => {
       setShowDolphinWin(false);
       const level = GRID_LEVEL_BY_ID[gridLevelId];
-      const result = onWin({ moves: finalMoves, pairs: level.pairs, gridLevelId }, 'ocean');
+      const result = onWin({ moves: finalMoves, pairs: level.pairs, gridLevelId, score: totalScore }, 'ocean');
       showWinFlavor(result, finalMoves);
     }, 2800);
   }, [moves, streak, gridLevelId, onWin, showWinFlavor]);
@@ -357,9 +369,9 @@ export default function OceanMemory() {
 
             <div className="memory-board-wrap relative">
               <div
-                className="memory-board grid gap-3 p-5 bg-[#0c4a6e]/55 border border-teal-400/30 rounded-3xl shadow-[0_0_40px_rgba(45,212,191,0.12),inset_0_0_30px_rgba(186,230,253,0.06)]"
+                className="memory-board bg-[#0c4a6e]/55 border border-teal-400/30 rounded-3xl shadow-[0_0_40px_rgba(45,212,191,0.12),inset_0_0_30px_rgba(186,230,253,0.06)]"
                 data-cols={currentConfig.cols}
-                style={{ gridTemplateColumns: `repeat(${currentConfig.cols}, 1fr)` }}
+                data-rows={currentConfig.rows}
               >
                 {cards.map((card) => {
                   const theme = CARD_THEMES.find((t) => t.value === card.value.split('~')[0])!;
@@ -371,17 +383,21 @@ export default function OceanMemory() {
                       disabled={isProcessing}
                       onFlip={() => flipCard(card.id)}
                       frontClassName={`ocean-card-front flex items-center justify-center ${cardBackClass}`}
-                      backClassName="ocean-card-back ocean-glow flex flex-col items-center justify-center gap-0.5 text-center p-1"
+                      backClassName="ocean-card-back ocean-glow memory-theme-card-back"
                       backStyle={{
                         borderColor: theme.color,
                         boxShadow: `0 0 22px ${theme.color}55, inset 0 0 18px ${theme.color}22`,
                       }}
                       front={
-                        <span className="text-4xl text-cyan-200/50" style={{ textShadow: '0 0 12px #5eead4' }}>🫧</span>
+                        <div className="memory-card-icon-wrap">
+                          <span className="memory-card-face-mark text-cyan-200/50" style={{ textShadow: '0 0 12px #5eead4' }}>🫧</span>
+                        </div>
                       }
                       back={
                         <>
-                          <div className="text-5xl leading-none">{theme.emoji}</div>
+                          <div className="memory-card-icon-wrap">
+                            <span className="memory-card-emoji">{theme.emoji}</span>
+                          </div>
                           <div className="memory-card-label" style={{ color: theme.color }}>{theme.label}</div>
                         </>
                       }
@@ -399,6 +415,9 @@ export default function OceanMemory() {
             <GameEndBar
               score={score}
               accent={OCEAN_ACCENT}
+              gridLevelId={gridLevelId}
+              gameComplete={gameState === 'won'}
+              onNextLevel={(id) => startGame(id)}
               onShopOpen={() => setShopOpen(true)}
               onEnd={() => setGameState('title')}
               onRestart={() => startGame(gridLevelId)}
@@ -459,6 +478,7 @@ export default function OceanMemory() {
       </div>
 
       <BongaShopModal open={shopOpen} onClose={() => setShopOpen(false)} accent={OCEAN_ACCENT} skinId="ocean" />
+      <MemoryTutorial open={tutorialOpen} theme="ocean" onComplete={completeTutorial} />
 
       <div className="text-center text-[10px] text-teal-400/40 pb-10 font-mono tracking-widest relative z-10">
         GROKSIGHT.COM — UNDERWATER OCEAN — POWERED BY GROK SUB AI

@@ -44,7 +44,13 @@ export function LiveRadioPlayer({ isPlaying: externalPlaying, onToggle }: Props)
         <span className="text-[10px] font-mono tracking-[2px] uppercase">LIVE 24/7</span>
       </div>
       <div className="font-semibold tracking-tight text-xl mb-1">{MUSIC_STATION_NAME}</div>
-      <div className="text-xs text-white/50 mb-4">{MUSIC_STATION_TAGLINE}</div>
+      <div className="text-xs text-white/50 mb-2">{MUSIC_STATION_TAGLINE}</div>
+      {!isPlaying && !loading && (
+        <p className="text-[10px] text-white/40 mb-4 font-mono tracking-wide">
+          Music starts off — tap Play when you&apos;re ready
+        </p>
+      )}
+      {(isPlaying || loading) && <div className="mb-4" />}
 
       <button
         type="button"

@@ -134,6 +134,17 @@ export function getGridUnlockProgress(
 }
 
 /** Highest unlocked level the player can still progress on, or last level */
+/** Next grid to offer after completing the current tier (e.g. 3×3 → 4×4). */
+export function getPlayableNextGrid(
+  currentLevelId: GridLevelId,
+  state?: GamificationState
+): GridLevelDef | null {
+  const progress = getGridUnlockProgress(currentLevelId, state);
+  if (!progress?.complete || !progress.nextLevel) return null;
+  if (!isGridLevelUnlocked(progress.nextLevel.id, state)) return null;
+  return progress.nextLevel;
+}
+
 export function getActiveGridProgress(state?: GamificationState): GridUnlockProgress | null {
   const unlocked = getUnlockedGridLevels(state);
   for (let i = unlocked.length - 1; i >= 0; i--) {

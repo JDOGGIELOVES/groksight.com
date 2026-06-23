@@ -20,7 +20,9 @@ import { buildMemoryDeck } from '@/lib/game/memoryDeck';
 import { GRID_LEVEL_BY_ID, type GridLevelId } from '@/lib/gamification/gridProgression';
 import { FlavorTip } from '@/components/game/FlavorTip';
 import { MemoryCard } from '@/components/game/MemoryCard';
+import { MemoryTutorial } from '@/components/game/MemoryTutorial';
 import { useMemoryGameFlavor } from '@/hooks/useMemoryGameFlavor';
+import { useMemoryTutorial } from '@/hooks/useMemoryTutorial';
 
 // Types
 interface Card {
@@ -55,6 +57,7 @@ const COSMIC_ACCENT = {
 export default function GrokSightMemory() {
   const { onWin, cardBackClass, canStartGame, isGridUnlocked, getGridProgress } = useGamification();
   const { showStartFlavor, showWinFlavor, onMismatch, resetMismatchCounter } = useMemoryGameFlavor('cosmic');
+  const { tutorialOpen, runWithTutorial, completeTutorial } = useMemoryTutorial({ showOnFirstVisit: true });
 
   // Game State
   const [gameState, setGameState] = useState<'title' | 'playing' | 'won'>('title');
@@ -82,35 +85,42 @@ export default function GrokSightMemory() {
     }));
   }, []);
 
-  const startGame = useCallback((levelId: GridLevelId) => {
-    const rate = canStartGame();
-    if (!rate.allowed) {
-      toast.info('Take a short break', { description: rate.reason });
-      return;
-    }
-    if (!isGridUnlocked(levelId)) {
-      const prog = getGridProgress(levelId);
-      toast.info('Grid locked', {
-        description: prog
-          ? `Win ${prog.level.label} ${prog.required} times to unlock ${prog.nextLevel?.label}.`
-          : 'Keep playing to unlock this grid.',
-      });
-      return;
-    }
+  const beginPlaying = useCallback(
+    (levelId: GridLevelId) => {
+      const newCards = generateCards(levelId);
+      setGridLevelId(levelId);
+      setCards(newCards);
+      setFlippedCards([]);
+      setMoves(0);
+      setMatches(0);
+      setScore(0);
+      setGameState('playing');
+      resetMismatchCounter();
+      showStartFlavor(levelId);
+    },
+    [generateCards, resetMismatchCounter, showStartFlavor]
+  );
 
-    const config = GRID_LEVEL_BY_ID[levelId];
-    const newCards = generateCards(levelId);
-
-    setGridLevelId(levelId);
-    setCards(newCards);
-    setFlippedCards([]);
-    setMoves(0);
-    setMatches(0);
-    setScore(0);
-    setGameState('playing');
-    resetMismatchCounter();
-    showStartFlavor(levelId);
-  }, [generateCards, canStartGame, isGridUnlocked, getGridProgress, resetMismatchCounter, showStartFlavor]);
+  const startGame = useCallback(
+    (levelId: GridLevelId) => {
+      const rate = canStartGame();
+      if (!rate.allowed) {
+        toast.info('Take a short break', { description: rate.reason });
+        return;
+      }
+      if (!isGridUnlocked(levelId)) {
+        const prog = getGridProgress(levelId);
+        toast.info('Grid locked', {
+          description: prog
+            ? `Win ${prog.level.label} ${prog.required} times to unlock ${prog.nextLevel?.label}.`
+            : 'Keep playing to unlock this grid.',
+        });
+        return;
+      }
+      runWithTutorial(() => beginPlaying(levelId));
+    },
+    [beginPlaying, canStartGame, getGridProgress, isGridUnlocked, runWithTutorial]
+  );
 
   // Win Handler + Epic Rocket Animation
   const handleWin = useCallback((finalMoves: number) => {
@@ -125,7 +135,7 @@ export default function GrokSightMemory() {
     setTimeout(() => {
       setShowRocketLaunch(false);
       const level = GRID_LEVEL_BY_ID[gridLevelId];
-      const result = onWin({ moves: finalMoves, pairs: level.pairs, gridLevelId }, 'cosmic');
+      const result = onWin({ moves: finalMoves, pairs: level.pairs, gridLevelId, score: totalScore }, 'cosmic');
 
       showWinFlavor(result, finalMoves);
     }, 2650);
@@ -352,9 +362,9 @@ export default function GrokSightMemory() {
             {/* BOARD */}
             <div className="memory-board-wrap relative">
               <div
-                className="memory-board grid gap-3 p-5 bg-black/40 border border-white/10 rounded-3xl"
+                className="memory-board bg-black/40 border border-white/10 rounded-3xl"
                 data-cols={currentConfig.cols}
-                style={{ gridTemplateColumns: `repeat(${currentConfig.cols}, 1fr)` }}
+                data-rows={currentConfig.rows}
               >
                 {cards.map((card) => {
                   const theme = CARD_THEMES.find((t) => t.value === card.value.split('~')[0])!;
@@ -366,11 +376,17 @@ export default function GrokSightMemory() {
                       disabled={isProcessing}
                       onFlip={() => flipCard(card.id)}
                       frontClassName={cardBackClass}
-                      backClassName="cosmic-glow flex flex-col items-center justify-center gap-0.5 text-center p-1"
-                      front={<div className="text-6xl opacity-40">✧</div>}
+                      backClassName="cosmic-glow memory-theme-card-back"
+                      front={
+                        <div className="memory-card-icon-wrap">
+                          <span className="memory-card-face-mark">✧</span>
+                        </div>
+                      }
                       back={
                         <>
-                          <div className="text-5xl leading-none">{theme.emoji}</div>
+                          <div className="memory-card-icon-wrap">
+                            <span className="memory-card-emoji">{theme.emoji}</span>
+                          </div>
                           <div className="memory-card-label text-white/50">{theme.label}</div>
                         </>
                       }
@@ -389,6 +405,9 @@ export default function GrokSightMemory() {
             <GameEndBar
               score={score}
               accent={COSMIC_ACCENT}
+              gridLevelId={gridLevelId}
+              gameComplete={gameState === 'won'}
+              onNextLevel={(id) => startGame(id)}
               onShopOpen={() => setShopOpen(true)}
               onEnd={() => setGameState('title')}
               onRestart={() => startGame(gridLevelId)}
@@ -439,6 +458,7 @@ export default function GrokSightMemory() {
       </div>
 
       <BongaShopModal open={shopOpen} onClose={() => setShopOpen(false)} accent={COSMIC_ACCENT} skinId="cosmic" />
+      <MemoryTutorial open={tutorialOpen} theme="cosmic" onComplete={completeTutorial} />
 
       {/* Footer */}
       <div className="text-center text-[10px] text-white/40 pb-10 font-mono tracking-widest">

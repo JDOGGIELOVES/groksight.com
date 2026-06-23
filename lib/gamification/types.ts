@@ -87,6 +87,8 @@ export interface WinResult {
   newAchievements: AchievementDef[];
   perfect: boolean;
   rateLimited?: boolean;
+  suspiciousActivity?: boolean;
+  rewardPenaltyApplied?: boolean;
 }
 
 export interface DailyClaimResult {

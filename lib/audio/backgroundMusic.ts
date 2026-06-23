@@ -16,9 +16,9 @@ export function readMusicVolume(): number {
 }
 
 export function readMusicEnabled(): boolean {
-  if (typeof window === 'undefined') return true;
+  if (typeof window === 'undefined') return false;
   const stored = localStorage.getItem(MUSIC_ENABLED_KEY);
-  return stored === null ? true : stored === 'true';
+  return stored === 'true';
 }
 
 export function writeMusicVolume(volume: number): void {

@@ -47,7 +47,7 @@ export function BackgroundMusicProvider({ children }: { children: React.ReactNod
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [volume, setVolumeState] = useState(DEFAULT_MUSIC_VOLUME);
-  const [enabled, setEnabled] = useState(true);
+  const [enabled, setEnabled] = useState(false);
 
   const clearReconnectTimer = useCallback(() => {
     if (reconnectTimerRef.current) {
@@ -206,26 +206,12 @@ export function BackgroundMusicProvider({ children }: { children: React.ReactNod
   );
 
   const unlockFromUserGesture = useCallback(() => {
-    if (unlockedRef.current) return;
     unlockedRef.current = true;
-
-    const isEnabled = readMusicEnabled();
-    const vol = readMusicVolume();
-    setEnabled(isEnabled);
-    setVolumeState(vol);
-
-    if (isEnabled && vol > 0) {
-      void start();
-    }
-  }, [start]);
+  }, []);
 
   useEffect(() => {
     setVolumeState(readMusicVolume());
     setEnabled(readMusicEnabled());
-
-    const onInteract = () => unlockFromUserGesture();
-    document.addEventListener('pointerdown', onInteract, { once: true, passive: true });
-    document.addEventListener('keydown', onInteract, { once: true });
 
     const onStorage = (e: StorageEvent) => {
       if (e.key === 'gs-volume' && e.newValue != null) {
@@ -236,14 +222,11 @@ export function BackgroundMusicProvider({ children }: { children: React.ReactNod
         const next = e.newValue === 'true';
         setEnabled(next);
         if (!next) stop();
-        else if (unlockedRef.current) void start();
       }
     };
     window.addEventListener('storage', onStorage);
 
     return () => {
-      document.removeEventListener('pointerdown', onInteract);
-      document.removeEventListener('keydown', onInteract);
       window.removeEventListener('storage', onStorage);
       clearReconnectTimer();
       const audio = audioRef.current;

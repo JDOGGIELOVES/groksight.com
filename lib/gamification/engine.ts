@@ -1,4 +1,5 @@
 import { evaluateAchievements, getAchievementById } from './achievements';
+import { reconcileBurnTotals } from './burnLedger';
 import {
   consumeScoreBoosterGame,
   consumeStreakShield,
@@ -18,6 +19,11 @@ import {
   getDailyRewardPoints,
   getDailyRewardXp,
 } from './dailyRewards';
+import {
+  estimateWinScore,
+  getSuspicionPenaltyMultiplier,
+  recordGame,
+} from './gameHistory';
 import { canPlayGame, recordGamePlayed } from './security';
 import { loadGamificationState, saveGamificationState } from './storage';
 import type {
@@ -173,6 +179,8 @@ export interface RecordWinInput {
   pairs: number;
   gridLevelId: GridLevelId;
   difficulty?: 'easy' | 'medium' | 'hard';
+  /** Optional live score for game-history verification */
+  score?: number;
 }
 
 export interface WinResultWithGrid extends WinResult {
@@ -213,8 +221,23 @@ export function recordWin(input: RecordWinInput, state?: GamificationState): Win
   s.activeBoosters = pruneExpiredBoosters(s.activeBoosters);
   const scoreMult = getScoreBongaMultiplier(s);
 
+  const historyScore =
+    input.score ?? estimateWinScore(input.moves, pairCount, perfect);
+  const historyResult = recordGame(
+    input.moves,
+    pairCount,
+    perfect,
+    historyScore,
+    input.skin
+  );
+
+  const penaltyMult = getSuspicionPenaltyMultiplier();
+  const rewardPenaltyApplied = penaltyMult < 1;
+
   const xpGained = Math.floor((diffXp + perfectBonus + streakBonus) * themeBoost);
-  const bongaGained = Math.floor((25 + diffXp * 0.5 + (perfect ? 40 : 0)) * scoreMult);
+  const bongaGained = Math.floor(
+    (25 + diffXp * 0.5 + (perfect ? 40 : 0)) * scoreMult * penaltyMult
+  );
 
   if (s.activeBoosters.scoreMultiplier) {
     consumeScoreBoosterGame(s);
@@ -243,6 +266,8 @@ export function recordWin(input: RecordWinInput, state?: GamificationState): Win
     newAchievements,
     perfect,
     newlyUnlockedGrid: newlyUnlockedGrid ?? undefined,
+    suspiciousActivity: historyResult.suspicious,
+    rewardPenaltyApplied,
   };
 }
 
@@ -257,6 +282,7 @@ export function selectCardBack(cardBackId: CardBackId, state?: GamificationState
 export function getGamificationSnapshot(): GamificationState {
   const s = loadGamificationState();
   syncLevelUnlocks(s);
+  reconcileBurnTotals(s);
   saveGamificationState(s);
   return s;
 }

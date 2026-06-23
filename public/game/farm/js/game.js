@@ -65,6 +65,9 @@ const elements = {
   finalMultiplier: document.getElementById('final-multiplier'),
   highScoreBadge: document.getElementById('high-score-badge'),
   playAgainBtn: document.getElementById('play-again-btn'),
+  winMenuBtn: document.getElementById('win-menu-btn'),
+  winRestartBtn: document.getElementById('win-restart-btn'),
+  winNextLevelWrap: document.getElementById('win-next-level-wrap'),
   shareBtn: document.getElementById('share-btn'),
   settingsBtn: document.getElementById('settings-btn'),
   settingsPanel: document.getElementById('settings-panel'),
@@ -78,6 +81,15 @@ const elements = {
 };
 
 const STREAK_EMOJIS = ['🐣', '🐥', '🐔', '🐄', '🐴', '🔥'];
+
+let navBusy = false;
+let flipBackTimer = null;
+let showWinTimer = null;
+let winRevealTimer = null;
+let renderBoardToken = 0;
+let gamiPanelBusy = false;
+
+const svgCache = new Map();
 
 function shuffle(array) {
   const copy = [...array];
@@ -127,15 +139,23 @@ function createDeck() {
   }));
 }
 
+function getCachedAnimalSVG(animal) {
+  if (!animal) return '';
+  if (!svgCache.has(animal.id)) {
+    svgCache.set(animal.id, getAnimalSVG(animal));
+  }
+  return svgCache.get(animal.id);
+}
+
 function createCardElement(card) {
   const animal = ANIMALS.find((a) => a.id === card.animalId);
-  const svg = animal ? getAnimalSVG(animal) : card.emoji;
+  const svg = animal ? getCachedAnimalSVG(animal) : card.emoji;
 
-  const cardEl = document.createElement('div');
+  const cardEl = document.createElement('button');
+  cardEl.type = 'button';
   cardEl.className = 'card';
   cardEl.dataset.cardId = card.id;
-  cardEl.setAttribute('role', 'gridcell');
-  cardEl.setAttribute('aria-label', 'Hidden card');
+  cardEl.setAttribute('aria-label', 'Flip card');
 
   const cardBackClass = typeof Gamification !== 'undefined' ? Gamification.getCardBackClass() : '';
   cardEl.innerHTML = `
@@ -148,15 +168,75 @@ function createCardElement(card) {
     </div>
   `;
 
-  cardEl.addEventListener('click', () => handleCardClick(card.id));
+  let lastTap = 0;
+  const activate = () => {
+    const now = Date.now();
+    if (now - lastTap < 220) return;
+    lastTap = now;
+    handleCardClick(card.id);
+  };
+  cardEl.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    activate();
+  });
   return cardEl;
 }
 
 function renderBoard() {
-  elements.gameBoard.innerHTML = '';
+  const frag = document.createDocumentFragment();
   state.cards.forEach((card) => {
-    elements.gameBoard.appendChild(createCardElement(card));
+    frag.appendChild(createCardElement(card));
   });
+  elements.gameBoard.replaceChildren(frag);
+}
+
+async function renderBoardAsync() {
+  const token = ++renderBoardToken;
+  const board = elements.gameBoard;
+  if (!board) return;
+
+  board.replaceChildren();
+  const cards = state.cards;
+  const batchSize = cards.length > 24 ? 6 : cards.length > 16 ? 8 : 12;
+
+  for (let i = 0; i < cards.length; i += batchSize) {
+    if (token !== renderBoardToken) return;
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const frag = document.createDocumentFragment();
+    const end = Math.min(i + batchSize, cards.length);
+    for (let j = i; j < end; j++) {
+      frag.appendChild(createCardElement(cards[j]));
+    }
+    board.appendChild(frag);
+  }
+}
+
+function dismissTutorialOverlay() {
+  if (typeof Tutorial !== 'undefined' && typeof Tutorial.dismiss === 'function') {
+    Tutorial.dismiss();
+  }
+}
+
+function cancelPendingWork() {
+  renderBoardToken += 1;
+  if (flipBackTimer != null) {
+    clearTimeout(flipBackTimer);
+    flipBackTimer = null;
+  }
+  if (showWinTimer != null) {
+    clearTimeout(showWinTimer);
+    showWinTimer = null;
+  }
+  if (winRevealTimer != null) {
+    clearTimeout(winRevealTimer);
+    winRevealTimer = null;
+  }
+  state.flipped = [];
+  state.locked = false;
+  if (elements.gameBoard) elements.gameBoard.replaceChildren();
+  if (typeof Confetti !== 'undefined' && Confetti.stop) Confetti.stop();
+  document.querySelectorAll('.farm-celebration').forEach((el) => el.remove());
+  dismissTutorialOverlay();
 }
 
 function refreshAnimalsBarn() {
@@ -181,14 +261,20 @@ function refreshTitleStreak() {
 }
 
 function refreshGamiPanel() {
-  if (typeof Gamification !== 'undefined' && elements.gamiPanel) {
-    Gamification.renderTitlePanel(elements.gamiPanel);
-  }
-  if (typeof GridProgression !== 'undefined' && elements.gridProgressPanel) {
-    GridProgression.renderSelector(elements.gridProgressPanel);
-  }
-  if (typeof FarmFlavor !== 'undefined' && elements.flavorTipPanel) {
-    FarmFlavor.mountTipPanel(elements.flavorTipPanel);
+  if (gamiPanelBusy) return;
+  gamiPanelBusy = true;
+  try {
+    if (typeof Gamification !== 'undefined' && elements.gamiPanel) {
+      Gamification.renderTitlePanel(elements.gamiPanel);
+    }
+    if (typeof GridProgression !== 'undefined' && elements.gridProgressPanel) {
+      GridProgression.renderSelector(elements.gridProgressPanel, { onPick: handleGridPick });
+    }
+    if (typeof FarmFlavor !== 'undefined' && elements.flavorTipPanel) {
+      FarmFlavor.mountTipPanel(elements.flavorTipPanel);
+    }
+  } finally {
+    gamiPanelBusy = false;
   }
 }
 
@@ -315,7 +401,11 @@ function handleMatch(firstId, secondId, card) {
 
   const totalCards = state.gridCols * state.gridRows;
   if (state.matched.length === totalCards) {
-    setTimeout(showWin, 600);
+    if (showWinTimer != null) clearTimeout(showWinTimer);
+    showWinTimer = setTimeout(() => {
+      showWinTimer = null;
+      showWin();
+    }, 600);
   }
 }
 
@@ -325,7 +415,8 @@ function handleMismatch(firstId, secondId) {
   updateAnimalStreakUI();
   setBoardLocked(true);
 
-  setTimeout(() => {
+  flipBackTimer = setTimeout(() => {
+    flipBackTimer = null;
     flipCard(firstId, false);
     flipCard(secondId, false);
     state.flipped = [];
@@ -362,6 +453,12 @@ function showWin() {
   const prevHigh = Leaderboard.getHighScore();
   const { streak, dailyBonus } = Progress.recordWin(state.peakAnimalStreak);
 
+  const matchedPairs = state.totalPairs;
+  const isPerfectGame = state.moves <= matchedPairs;
+  if (typeof GameHistory !== 'undefined') {
+    GameHistory.recordGame(state.moves, matchedPairs, isPerfectGame, state.score);
+  }
+
   let gamiResult = null;
   if (typeof Gamification !== 'undefined') {
     gamiResult = Gamification.recordWin({
@@ -369,9 +466,19 @@ function showWin() {
       moves: state.moves,
       pairs: state.totalPairs,
       gridLevelId: state.gridLevelId || state.level?.id || '3x3',
+      score: state.score,
     });
+    if (
+      typeof GameHistory !== 'undefined' &&
+      GameHistory.checkForSuspiciousActivity() &&
+      typeof FarmFlavor !== 'undefined'
+    ) {
+      FarmFlavor.showToast('Claim paused', GameHistory.SUSPICIOUS_MESSAGE, 'info');
+    }
     if (gamiResult?.newlyUnlockedGrid && typeof GridProgression !== 'undefined') {
-      if (elements.gridProgressPanel) GridProgression.renderSelector(elements.gridProgressPanel);
+      if (elements.gridProgressPanel) {
+        GridProgression.renderSelector(elements.gridProgressPanel, { onPick: handleGridPick });
+      }
       if (typeof FarmFlavor !== 'undefined') {
         const lv = GridProgression.BY_ID[gamiResult.newlyUnlockedGrid];
         if (lv) {
@@ -427,11 +534,49 @@ function showWin() {
   FarmCelebration.launch();
   Confetti.burst(1.2);
 
-  setTimeout(() => elements.winOverlay.classList.remove('hidden'), 1200);
+  renderWinNextLevelButton(gamiResult);
+  if (winRevealTimer != null) clearTimeout(winRevealTimer);
+  winRevealTimer = setTimeout(() => {
+    winRevealTimer = null;
+    elements.winOverlay.classList.remove('hidden');
+  }, 1200);
+}
+
+function renderWinNextLevelButton(gamiResult) {
+  const wrap = elements.winNextLevelWrap;
+  if (!wrap || typeof GridProgression === 'undefined') return;
+
+  const currentId = state.gridLevelId || state.level?.id || '3x3';
+  let next =
+    gamiResult?.newlyUnlockedGrid && GridProgression.BY_ID[gamiResult.newlyUnlockedGrid]
+      ? GridProgression.BY_ID[gamiResult.newlyUnlockedGrid]
+      : GridProgression.getPlayableNextGrid(currentId);
+
+  if (!next) {
+    wrap.classList.add('hidden');
+    wrap.innerHTML = '';
+    return;
+  }
+
+  wrap.classList.remove('hidden');
+  wrap.innerHTML = `<button type="button" id="win-next-level-btn" class="btn-primary btn-next-level">Ready for Next Level → ${next.label} · ${next.pairsLabel}</button>`;
+  wrap.querySelector('#win-next-level-btn')?.addEventListener('click', () => {
+    GridProgression.setSelectedGridId(next.id);
+    updatePlayButtonLabel();
+    void startGame();
+  });
 }
 
 function hideWin() {
+  if (winRevealTimer != null) {
+    clearTimeout(winRevealTimer);
+    winRevealTimer = null;
+  }
   elements.winOverlay.classList.add('hidden');
+  if (elements.winNextLevelWrap) {
+    elements.winNextLevelWrap.classList.add('hidden');
+    elements.winNextLevelWrap.innerHTML = '';
+  }
 }
 
 function showScreen(screen) {
@@ -462,6 +607,7 @@ function resetState() {
 }
 
 async function startGame() {
+  if (navBusy) return;
   if (typeof Gamification !== 'undefined') {
     const rate = Gamification.canPlayGame();
     if (!rate.allowed) {
@@ -469,24 +615,59 @@ async function startGame() {
       return;
     }
   }
-  hideWin();
-  if (Progress.isSoundEnabled()) {
-    await AnimalAudio.init();
+
+  navBusy = true;
+  try {
+    hideWin();
+    cancelPendingWork();
+
+    if (Progress.isSoundEnabled()) {
+      await AnimalAudio.init();
+    }
+
+    resetState();
+    showScreen('game');
+    updateStats();
+    await renderBoardAsync();
+    refreshAnimalsBarn();
+    if (typeof FarmFlavor !== 'undefined') FarmFlavor.onStart(state.level);
+  } finally {
+    navBusy = false;
   }
-  resetState();
-  renderBoard();
-  refreshAnimalsBarn();
-  updateStats();
-  if (typeof FarmFlavor !== 'undefined') FarmFlavor.onStart(state.level);
-  showScreen('game');
 }
 
 function goToMenu() {
-  hideWin();
-  refreshAnimalsBarn();
-  refreshLeaderboards();
-  refreshTitleStreak();
-  showScreen('title');
+  if (navBusy) return;
+  navBusy = true;
+  try {
+    hideWin();
+    cancelPendingWork();
+    showScreen('title');
+    updatePlayButtonLabel();
+    refreshTitleStreak();
+    refreshLeaderboards();
+    refreshAnimalsBarn();
+  } finally {
+    navBusy = false;
+  }
+
+  setTimeout(() => {
+    refreshGamiPanel();
+  }, 0);
+}
+
+function handleGridPick(gridId) {
+  if (typeof GridProgression !== 'undefined') {
+    GridProgression.setSelectedGridId(gridId);
+  }
+  updatePlayButtonLabel();
+  void beginPlay();
+}
+
+function updatePlayButtonLabel() {
+  if (!elements.playBtn || typeof GridProgression === 'undefined') return;
+  const level = GridProgression.getLevel(GridProgression.getSelectedGridId());
+  elements.playBtn.textContent = level ? `Play ${level.label} · ${level.pairsLabel}` : 'Visit the Farmyard';
 }
 
 async function beginPlay() {
@@ -540,18 +721,20 @@ function updateMusicStatusUI() {
   elements.soundToggle.checked = on;
   elements.musicToggleRow?.classList.toggle('music-active', on);
 
-  if (!elements.musicStatus) return;
-
-  if (on && playing) {
-    elements.musicStatus.textContent = '● PLAYING';
-    elements.musicStatus.className = 'music-status music-playing';
-  } else if (on) {
-    elements.musicStatus.textContent = '● ON';
-    elements.musicStatus.className = 'music-status music-on';
-  } else {
-    elements.musicStatus.textContent = '○ OFF';
-    elements.musicStatus.className = 'music-status music-off';
+  if (elements.musicStatus) {
+    if (on && playing) {
+      elements.musicStatus.textContent = '● PLAYING';
+      elements.musicStatus.className = 'music-status music-playing';
+    } else if (on) {
+      elements.musicStatus.textContent = '● ON';
+      elements.musicStatus.className = 'music-status music-on';
+    } else {
+      elements.musicStatus.textContent = '○ OFF';
+      elements.musicStatus.className = 'music-status music-off';
+    }
   }
+
+  if (typeof FarmRadioPlayer !== 'undefined') FarmRadioPlayer.syncAll();
 }
 
 function openSettings() {
@@ -584,11 +767,14 @@ async function handleMusicToggle() {
 
   if (on) {
     await AnimalAudio.unlock();
+    AnimalAudio.startRadio();
+  } else {
+    AnimalAudio.stopRadio();
   }
 
   updateMusicStatusUI();
 
-  if (on && AnimalAudio.isPlaying()) {
+  if (on) {
     setTimeout(updateMusicStatusUI, 1600);
   }
 }
@@ -615,11 +801,28 @@ function initSettings() {
   elements.resetProgressBtn.addEventListener('click', handleResetProgress);
 }
 
-elements.playBtn.addEventListener('click', beginPlay);
-elements.restartBtn.addEventListener('click', startGame);
-elements.menuBtn.addEventListener('click', goToMenu);
-elements.playAgainBtn.addEventListener('click', startGame);
-elements.shareBtn.addEventListener('click', handleShare);
+const NAV_ACTIONS = {
+  'play-btn': beginPlay,
+  'restart-btn': () => void startGame(),
+  'menu-btn': goToMenu,
+  'play-again-btn': () => void startGame(),
+  'win-menu-btn': goToMenu,
+  'win-restart-btn': () => void startGame(),
+  'share-btn': handleShare,
+};
+
+function bindGameControls() {
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[id]');
+    if (!btn) return;
+    const action = NAV_ACTIONS[btn.id];
+    if (!action) return;
+    e.preventDefault();
+    action(e);
+  });
+}
+
+bindGameControls();
 elements.settingsBtn.addEventListener('click', openSettings);
 elements.closeSettings.addEventListener('click', closeSettings);
 
@@ -629,11 +832,15 @@ elements.settingsPanel.addEventListener('click', (e) => {
 
 Performance.init();
 initSettings();
+if (typeof FarmRadioPlayer !== 'undefined') FarmRadioPlayer.init();
+if (typeof Tutorial !== 'undefined' && !Tutorial.isDone()) {
+  Tutorial.show(() => {});
+}
 MatchParticles.init();
 Confetti.init();
 refreshAllUI();
+updatePlayButtonLabel();
 
 window.addEventListener('gs-gami-update', () => {
   refreshTitleStreak();
-  refreshGamiPanel();
 });

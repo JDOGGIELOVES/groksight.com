@@ -52,7 +52,7 @@ const Progress = (() => {
   }
 
   function isSoundEnabled() {
-    return localStorage.getItem(SOUND_KEY) !== 'false';
+    return localStorage.getItem(SOUND_KEY) === 'true';
   }
 
   function setSoundEnabled(enabled) {

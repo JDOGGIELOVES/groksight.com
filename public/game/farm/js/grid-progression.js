@@ -46,6 +46,13 @@ const GridProgression = (() => {
     };
   }
 
+  function getPlayableNextGrid(currentLevelId) {
+    const progress = getProgress(currentLevelId);
+    if (!progress || !progress.complete || !progress.nextLevel) return null;
+    if (!isUnlocked(progress.nextLevel.id)) return null;
+    return progress.nextLevel;
+  }
+
   function getActiveProgress() {
     const unlocked = LEVELS.filter((l) => isUnlocked(l.id));
     for (let i = unlocked.length - 1; i >= 0; i--) {
@@ -101,8 +108,9 @@ const GridProgression = (() => {
     return 'hard';
   }
 
-  function renderSelector(container) {
+  function renderSelector(container, options) {
     if (!container) return;
+    const onPick = options && typeof options.onPick === 'function' ? options.onPick : null;
     const selected = getSelectedGridId();
     const active = getActiveProgress();
     let hint = '';
@@ -112,28 +120,38 @@ const GridProgression = (() => {
       hint = `<p class="grid-progress-hint unlocked">${active.nextLevel.label} unlocked!</p>`;
     }
 
+    const selectedLevel = BY_ID[selected] || LEVELS[0];
+
     container.innerHTML = `
       ${hint}
+      <p class="grid-progress-hint grid-play-hint">Tap an unlocked grid to start — matches Cosmic &amp; other realms.</p>
       <div class="grid-level-picker">
         ${LEVELS.map((lv) => {
           const unlocked = isUnlocked(lv.id);
           const prog = getProgress(lv.id);
           const sel = selected === lv.id;
-          return `<button type="button" class="grid-level-btn ${sel ? 'selected' : ''} ${unlocked ? '' : 'locked'}" data-grid-id="${lv.id}" ${unlocked ? '' : 'disabled'}>
+          return `<button type="button" class="grid-level-btn ${sel ? 'selected' : ''} ${unlocked ? '' : 'locked'}" data-grid-id="${lv.id}" ${unlocked ? '' : 'disabled'} aria-label="${unlocked ? 'Play ' + lv.label : lv.label + ' locked'}">
             <span class="grid-level-emoji">${unlocked ? lv.emoji : '🔒'}</span>
             <span class="grid-level-name">${lv.label}</span>
             <span class="grid-level-pairs">${lv.pairsLabel}</span>
+            ${unlocked ? '<span class="grid-level-play">Play →</span>' : ''}
             ${unlocked && prog && !prog.complete ? `<span class="grid-level-prog">${prog.wins}/${prog.required} → ${prog.nextLevel?.label || ''}</span>` : ''}
           </button>`;
         }).join('')}
       </div>
+      <p class="grid-progress-hint grid-selected-hint">Selected: <strong>${selectedLevel.label}</strong> · ${selectedLevel.pairsLabel}</p>
     `;
 
     container.querySelectorAll('.grid-level-btn:not(.locked)').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-grid-id');
+        if (!id || !BY_ID[id] || !isUnlocked(id)) return;
         setSelectedGridId(id);
-        renderSelector(container);
+        if (onPick) {
+          onPick(id);
+          return;
+        }
+        renderSelector(container, options);
       });
     });
   }
@@ -147,6 +165,7 @@ const GridProgression = (() => {
     isUnlocked,
     getProgress,
     getActiveProgress,
+    getPlayableNextGrid,
     applyBoardClass,
     recordGridWin,
     xpTier,

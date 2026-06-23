@@ -24,10 +24,12 @@ export function SafariCardIcon({ type, className }: Props) {
 
   if (type === "GROK") {
     return (
-      <span className={`relative inline-flex items-center justify-center ${size}`} aria-hidden="true">
-        <span>🤖</span>
-        <span className="absolute -top-2 -right-3 text-2xl">🧢</span>
-        <span className="absolute -bottom-1 -left-2 text-xl">🔭</span>
+      <span
+        className={`inline-flex items-center justify-center leading-none ${size}`}
+        aria-hidden="true"
+        style={{ fontSize: 'clamp(1.5rem, 11cqi, 2.5rem)' }}
+      >
+        🤖🧢
       </span>
     );
   }

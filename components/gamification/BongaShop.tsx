@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useGamification } from '@/context/GamificationContext';
 import {
@@ -14,6 +14,7 @@ import {
   type ShopItemDef,
 } from '@/lib/gamification';
 import type { SkinId } from '@/lib/gamification/types';
+import { fetchCommunityBurnStats } from '@/lib/gamification/burnLedger';
 import { getThemeUnlockFlavor } from '@/lib/game/flavorText';
 import type { SkinAccent } from './TitleGamificationHub';
 
@@ -25,6 +26,7 @@ interface BongaShopProps {
 
 export function BongaShop({ accent, compact, skinId = 'cosmic' }: BongaShopProps) {
   const [category, setCategory] = useState<ShopItemCategory>('nft');
+  const [communityBurned, setCommunityBurned] = useState<number | null>(null);
   const {
     state,
     purchaseItem,
@@ -37,6 +39,12 @@ export function BongaShop({ accent, compact, skinId = 'cosmic' }: BongaShopProps
     () => SHOP_CATALOG.filter((item) => item.category === category),
     [category]
   );
+
+  useEffect(() => {
+    fetchCommunityBurnStats().then((data) => {
+      if (data) setCommunityBurned(data.communityBurned);
+    });
+  }, [state.bongaBurned]);
 
   const handlePurchase = (item: ShopItemDef) => {
     const result = purchaseItem(item.id);
@@ -83,7 +91,10 @@ export function BongaShop({ accent, compact, skinId = 'cosmic' }: BongaShopProps
         </div>
         <div className="text-right text-xs text-white/45 font-mono leading-relaxed">
           <div>{state.bongaSpent.toLocaleString()} spent</div>
-          <div>{state.bongaBurned.toLocaleString()} burned</div>
+          <div>{state.bongaBurned.toLocaleString()} burned (you)</div>
+          {communityBurned !== null && (
+            <div className="text-orange-300/80">{communityBurned.toLocaleString()} forge total</div>
+          )}
           <div>{state.ownedNftIds.length} NFTs owned</div>
         </div>
       </div>

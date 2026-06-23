@@ -21,6 +21,8 @@ import { WalletHeader } from '@/components/wallet/WalletHeader';
 import { BongaShopModal } from '@/components/gamification/BongaShopModal';
 import { GameEndBar } from '@/components/gamification/GameEndBar';
 import { WinCelebrationFx } from '@/components/gamification/WinCelebrationFx';
+import { MemoryTutorial } from '@/components/game/MemoryTutorial';
+import { useMemoryTutorial } from '@/hooks/useMemoryTutorial';
 
 const SAFARI_ACCENT = {
   primary: '#10b981',
@@ -76,6 +78,7 @@ const TREES = [
 export default function SafariMemory() {
   const { onWin, cardBackClass, canStartGame, isGridUnlocked, getGridProgress } = useGamification();
   const { showStartFlavor, showWinFlavor, onMismatch, resetMismatchCounter } = useMemoryGameFlavor('safari');
+  const { tutorialOpen, runWithTutorial, completeTutorial } = useMemoryTutorial({ showOnFirstVisit: true });
 
   const [gameState, setGameState] = useState<'title' | 'playing' | 'won'>('title');
   const [gridLevelId, setGridLevelId] = useState<GridLevelId>('3x3');
@@ -104,32 +107,41 @@ export default function SafariMemory() {
     }));
   }, []);
 
-  const startGame = useCallback((levelId: GridLevelId) => {
-    const rate = canStartGame();
-    if (!rate.allowed) {
-      toast.info('Take a short break', { description: rate.reason });
-      return;
-    }
-    if (!isGridUnlocked(levelId)) {
-      const prog = getGridProgress(levelId);
-      toast.info('Grid locked', {
-        description: prog
-          ? `Win ${prog.level.label} ${prog.required} times to unlock ${prog.nextLevel?.label}.`
-          : 'Keep playing to unlock this grid.',
-      });
-      return;
-    }
-    const config = GRID_LEVEL_BY_ID[levelId];
-    setGridLevelId(levelId);
-    setCards(generateCards(levelId));
-    setFlippedCards([]);
-    setMoves(0);
-    setMatches(0);
-    setScore(0);
-    setGameState('playing');
-    resetMismatchCounter();
-    showStartFlavor(levelId);
-  }, [generateCards, canStartGame, isGridUnlocked, getGridProgress, resetMismatchCounter, showStartFlavor]);
+  const beginPlaying = useCallback(
+    (levelId: GridLevelId) => {
+      setGridLevelId(levelId);
+      setCards(generateCards(levelId));
+      setFlippedCards([]);
+      setMoves(0);
+      setMatches(0);
+      setScore(0);
+      setGameState('playing');
+      resetMismatchCounter();
+      showStartFlavor(levelId);
+    },
+    [generateCards, resetMismatchCounter, showStartFlavor]
+  );
+
+  const startGame = useCallback(
+    (levelId: GridLevelId) => {
+      const rate = canStartGame();
+      if (!rate.allowed) {
+        toast.info('Take a short break', { description: rate.reason });
+        return;
+      }
+      if (!isGridUnlocked(levelId)) {
+        const prog = getGridProgress(levelId);
+        toast.info('Grid locked', {
+          description: prog
+            ? `Win ${prog.level.label} ${prog.required} times to unlock ${prog.nextLevel?.label}.`
+            : 'Keep playing to unlock this grid.',
+        });
+        return;
+      }
+      runWithTutorial(() => beginPlaying(levelId));
+    },
+    [beginPlaying, canStartGame, getGridProgress, isGridUnlocked, runWithTutorial]
+  );
 
   const handleWin = useCallback((finalMoves: number) => {
     const baseScore = 1200 - finalMoves * 25;
@@ -143,7 +155,7 @@ export default function SafariMemory() {
     setTimeout(() => {
       setShowSafariWin(false);
       const level = GRID_LEVEL_BY_ID[gridLevelId];
-      const result = onWin({ moves: finalMoves, pairs: level.pairs, gridLevelId }, 'safari');
+      const result = onWin({ moves: finalMoves, pairs: level.pairs, gridLevelId, score: totalScore }, 'safari');
       showWinFlavor(result, finalMoves);
     }, 2800);
   }, [moves, streak, gridLevelId, onWin, showWinFlavor]);
@@ -346,9 +358,9 @@ export default function SafariMemory() {
 
             <div className="memory-board-wrap relative">
               <div
-                className="memory-board grid gap-3 p-5 bg-[#0f2918]/60 border border-emerald-600/30 rounded-3xl shadow-[0_0_40px_rgba(34,197,94,0.1),inset_0_0_30px_rgba(132,204,22,0.06)]"
+                className="memory-board bg-[#0f2918]/60 border border-emerald-600/30 rounded-3xl shadow-[0_0_40px_rgba(34,197,94,0.1),inset_0_0_30px_rgba(132,204,22,0.06)]"
                 data-cols={currentConfig.cols}
-                style={{ gridTemplateColumns: `repeat(${currentConfig.cols}, 1fr)` }}
+                data-rows={currentConfig.rows}
               >
                 {cards.map((card) => {
                   const theme = CARD_THEMES.find((t) => t.value === card.value.split('~')[0])!;
@@ -360,13 +372,15 @@ export default function SafariMemory() {
                       disabled={isProcessing}
                       onFlip={() => flipCard(card.id)}
                       frontClassName={`safari-card-front flex items-center justify-center ${cardBackClass}`}
-                      backClassName="safari-card-back safari-glow flex flex-col items-center justify-center gap-0.5 text-center p-1"
+                      backClassName="safari-card-back safari-glow memory-theme-card-back"
                       backStyle={{
                         borderColor: theme.color,
                         boxShadow: `0 0 22px ${theme.color}55, inset 0 0 18px ${theme.color}22`,
                       }}
                       front={
-                        <span className="text-4xl text-emerald-300/50" style={{ textShadow: '0 0 12px #22c55e' }}>🌿</span>
+                        <div className="memory-card-icon-wrap">
+                          <span className="memory-card-face-mark text-emerald-300/50" style={{ textShadow: '0 0 12px #22c55e' }}>🌿</span>
+                        </div>
                       }
                       back={
                         <>
@@ -390,6 +404,9 @@ export default function SafariMemory() {
             <GameEndBar
               score={score}
               accent={SAFARI_ACCENT}
+              gridLevelId={gridLevelId}
+              gameComplete={gameState === 'won'}
+              onNextLevel={(id) => startGame(id)}
               onShopOpen={() => setShopOpen(true)}
               onEnd={() => setGameState('title')}
               onRestart={() => startGame(gridLevelId)}
@@ -459,6 +476,7 @@ export default function SafariMemory() {
       </div>
 
       <BongaShopModal open={shopOpen} onClose={() => setShopOpen(false)} accent={SAFARI_ACCENT} skinId="safari" />
+      <MemoryTutorial open={tutorialOpen} theme="safari" onComplete={completeTutorial} />
 
       <div className="text-center text-[10px] text-emerald-500/40 pb-10 font-mono tracking-widest relative z-10">
         GROKSIGHT.COM — JUNGLE SAFARI — POWERED BY GROK EXPLORER AI

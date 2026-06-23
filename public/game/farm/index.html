@@ -65,9 +65,9 @@
       <label class="toggle-row toggle-row-music" id="music-toggle-row">
         <span class="toggle-label-wrap">
           <span class="toggle-title">Your Trance Radio</span>
-          <span id="music-status" class="music-status music-on" aria-live="polite">● ON</span>
+          <span id="music-status" class="music-status music-off" aria-live="polite">○ OFF</span>
         </span>
-        <input type="checkbox" id="sound-toggle" checked>
+        <input type="checkbox" id="sound-toggle">
         <span class="toggle-slider"></span>
       </label>
       <p class="settings-hint settings-hint-audio">Background music only · quiet flip sound on cards</p>
@@ -112,6 +112,21 @@
       <div class="title-leaderboard">
         <h4 class="section-label">🏆 Top Farmers</h4>
         <div id="title-leaderboard-list" class="leaderboard-list"></div>
+      </div>
+
+      <div class="farm-radio-player" aria-label="Background music">
+        <div class="farm-radio-eyebrow">LIVE 24/7</div>
+        <div class="farm-radio-name">Your Trance Radio</div>
+        <p class="farm-radio-tag">Trance · progressive · uplifting · 24/7</p>
+        <button type="button" class="btn-radio-toggle" data-radio-toggle aria-pressed="false">▶ Play Music</button>
+        <div class="farm-radio-volume">
+          <label>
+            <span>Volume</span>
+            <span data-radio-vol-label>75%</span>
+          </label>
+          <input type="range" data-radio-volume min="0" max="100" value="75" aria-label="Music volume">
+        </div>
+        <p class="farm-radio-hint" data-radio-status>Music starts off — tap Play when you're ready</p>
       </div>
 
       <button id="play-btn" class="btn-primary">Visit the Farmyard</button>
@@ -160,6 +175,19 @@
         <div id="streak-fill" class="streak-meter-fill"></div>
       </div>
       <span id="streak-emoji" class="streak-meter-emoji">🐣</span>
+    </div>
+
+    <div class="farm-radio-player farm-radio-player--compact" aria-label="Background music">
+      <div class="farm-radio-name">Your Trance Radio</div>
+      <button type="button" class="btn-radio-toggle" data-radio-toggle aria-pressed="false">▶ Play Music</button>
+      <div class="farm-radio-volume">
+        <label>
+          <span>Volume</span>
+          <span data-radio-vol-label>75%</span>
+        </label>
+        <input type="range" data-radio-volume min="0" max="100" value="75" aria-label="Music volume">
+      </div>
+      <p class="farm-radio-hint" data-radio-status>Music starts off — tap Play when you're ready</p>
     </div>
 
     <div class="game-layout">
@@ -212,12 +240,15 @@
           <div id="win-leaderboard-list" class="leaderboard-list compact-lb"></div>
         </div>
 
-        <div class="win-actions">
-          <button id="share-btn" class="btn-secondary btn-share">
+        <div id="win-next-level-wrap" class="win-next-level-wrap hidden"></div>
+        <div class="win-actions win-actions-grid">
+          <button id="win-menu-btn" type="button" class="btn-secondary">Main Menu</button>
+          <button id="win-restart-btn" type="button" class="btn-secondary">New Game</button>
+          <button id="share-btn" type="button" class="btn-secondary btn-share">
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 1012.5 6a2.99 2.99 0 00.05.51L5.5 10.62A3 3 0 105.5 14a2.99 2.99 0 00-.05-.51l7.05 4.11c.47.43 1.12.7 1.95.7a3 3 0 100-6z"/></svg>
-            Share Score
+            Share
           </button>
-          <button id="play-again-btn" class="btn-primary">Play Again</button>
+          <button id="play-again-btn" type="button" class="btn-primary">Play Again</button>
         </div>
       </div>
     </div>
@@ -239,7 +270,10 @@
   <script src="js/tutorial.js"></script>
   <script src="js/settings.js"></script>
   <script src="js/progress.js"></script>
+  <script src="js/farm-radio-player.js"></script>
   <script src="js/security.js"></script>
+  <script src="js/burn-ledger.js"></script>
+  <script src="js/game-history.js"></script>
   <script src="js/gamification.js"></script>
   <script src="js/flavor-text.js"></script>
   <script src="js/grid-progression.js"></script>

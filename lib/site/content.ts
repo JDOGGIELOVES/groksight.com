@@ -9,9 +9,18 @@ export const NAV_LINKS = [
   { href: '/lore', label: 'Universe' },
   { href: '/how-to-play', label: 'How to Play' },
   { href: '/earn-bonga', label: 'Earn $BONGA' },
+  { href: '/vault', label: 'Vault' },
+  { href: '/treasury', label: 'Treasury' },
+  { href: '/burned-bonga', label: 'Burned' },
   { href: '/shop', label: 'Shop' },
   { href: '/leaderboards', label: 'Leaderboards' },
   { href: '/play', label: 'Play' },
+] as const;
+
+/** Desktop nav: discover / lore on row 1, economy / play on row 2 */
+export const NAV_LINK_ROWS = [
+  NAV_LINKS.slice(0, 6),
+  NAV_LINKS.slice(6),
 ] as const;
 
 export type RealmSlug =
@@ -688,6 +697,45 @@ export const ORIGIN_STORY = {
     'They argued for eleven seconds about rules. Then they shipped. GrokSight Memory was born: a play-to-earn crypto memory match game where skill, streaks, and curiosity convert into tokens you can spend, flex, or burn back into the economy.',
     'Six realms followed — cosmic void, sunny farm, neon city, ocean deep, dinosaur past, and safari wild — each a different skin on the same Grok brain and Bonga wallet. Your progress travels with you. Your $BONGA does too.',
   ],
+};
+
+export const LANDING_2026 = {
+  headline: 'GrokSight Memory: The Most Fun Multi-Theme Grok Game of 2026',
+  intro:
+    'I built GrokSight Memory as a fun, relaxing memory matching game with six beautiful themes and real $BONGA rewards.',
+  highlights: [
+    {
+      title: '6 Unique Themes',
+      body: 'Cosmic SpaceX, Farm Animals, Cyberpunk Neon City, Underwater Ocean, Dino Prehistoric, and Jungle Safari.',
+    },
+    {
+      title: 'Epic Rocket Launches',
+      body: 'Big wins trigger a full Starship-style celebration — and each realm has its own victory animation.',
+    },
+    {
+      title: 'Real $BONGA Rewards',
+      body: 'Earn and claim tokens as you play. Connect a Solana wallet when you are ready for on-chain claims.',
+    },
+    {
+      title: 'Progression & Streaks',
+      body: 'Daily rewards, constellation mastery, unlockable grid tiers, and cross-realm leaderboards.',
+    },
+    {
+      title: 'Chill Background Music',
+      body: 'Optional Your Trance Radio stream on every realm — music starts off so you opt in when you want it.',
+    },
+  ],
+  howToPlay:
+    'Match pairs of cards as fast as you can. The longer your streak and the fewer moves you use, the more $BONGA you earn. Switch between themes anytime for a fresh experience.',
+  community:
+    'This game is designed to bring value to the $BONGA ecosystem. Every win contributes to the community through rewards, shop burns, and engagement.',
+  perks: [
+    'Free to play',
+    'Works great on mobile and desktop',
+    'Multiple themes to keep it fresh',
+    'Real rewards with Solana wallet support',
+  ],
+  socialCta: 'Share your high scores, favorite theme, and best matches on X with #GrokSightMemory.',
 };
 
 export const PLAY_STEPS = [

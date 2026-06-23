@@ -1,3 +1,4 @@
+import { recordBurnEvent, reportCommunityBurn } from './burnLedger';
 import { CARD_BACKS } from './cardBacks';
 import { loadGamificationState, saveGamificationState } from './storage';
 import { ALL_SKINS, SKIN_LABELS } from './skins';
@@ -343,6 +344,16 @@ export function purchaseShopItem(itemId: ShopItemId, state?: GamificationState):
 
   grantShopItem(s, item);
   saveGamificationState(s);
+
+  if (typeof window !== 'undefined') {
+    recordBurnEvent({
+      amount: burned,
+      itemName: item.name,
+      itemId: item.id,
+      price: item.price,
+    });
+    void reportCommunityBurn(burned);
+  }
 
   return {
     ok: true,

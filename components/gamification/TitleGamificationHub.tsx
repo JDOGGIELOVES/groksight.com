@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useGamification } from '@/context/GamificationContext';
 import { BongaShop } from '@/components/gamification/BongaShop';
+import { GuestVaultNotice } from '@/components/wallet/GuestVaultNotice';
 import { CARD_BACKS, SECURITY_LIMITS, SHOP_BURN_RATE, getThemeBoostMultiplier } from '@/lib/gamification';
 import type { CardBackId } from '@/lib/gamification';
 import type { SkinId } from '@/lib/gamification/types';
@@ -70,6 +71,8 @@ export function TitleGamificationHub({ accent, skinId = 'cosmic' }: TitleGamific
 
       {tab === 'play' && (
         <div className="space-y-4">
+          <GuestVaultNotice variant="panel" />
+
           <div
             className="p-5 rounded-2xl border"
             style={{ borderColor: accent.border, background: 'rgba(0,0,0,0.3)' }}
@@ -158,8 +161,8 @@ export function TitleGamificationHub({ accent, skinId = 'cosmic' }: TitleGamific
                 Earn by playing · spend in Shop · {Math.round(SHOP_BURN_RATE * 100)}% burned
               </div>
               <div className="text-xs text-white/45 mt-3 font-mono">
-                {unlockedSet.size}/{achievements.length} trophies ·{' '}
-                {state.unlockedCardBacks.length} card backs · {state.ownedNftIds.length} NFTs
+                {state.bongaBurned.toLocaleString()} burned · {state.bongaSpent.toLocaleString()} spent ·{' '}
+                {unlockedSet.size}/{achievements.length} trophies
               </div>
               {boosterSummary.length > 0 && (
                 <div className="text-[10px] mt-2 font-mono" style={{ color: accent.secondary }}>
@@ -167,8 +170,9 @@ export function TitleGamificationHub({ accent, skinId = 'cosmic' }: TitleGamific
                 </div>
               )}
               <div className="text-[10px] text-white/40 mt-2 leading-relaxed">
-                Phantom / Solflare claims: {SECURITY_LIMITS.MIN_MATCHES_BEFORE_CLAIM} matches to unlock ·{' '}
-                {SECURITY_LIMITS.MAX_WALLET_CLAIMS_PER_24H}/24h · 30m cooldown · you pay network fees
+                On-chain claims: {SECURITY_LIMITS.MIN_VAULT_FOR_ONCHAIN_CLAIM.toLocaleString()} vault $BONGA ·{' '}
+                {SECURITY_LIMITS.MIN_MATCHES_BEFORE_CLAIM} wins · {SECURITY_LIMITS.MAX_WALLET_CLAIMS_PER_24H}/24h ·
+                you pay SOL fees
               </div>
             </div>
           </div>

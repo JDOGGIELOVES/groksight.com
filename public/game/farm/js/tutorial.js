@@ -1,5 +1,5 @@
 /**
- * GrokSight Animal Match — First-play tutorial
+ * GrokSight Animal Match — First-play tutorial with visual demos
  */
 
 const Tutorial = (() => {
@@ -7,24 +7,19 @@ const Tutorial = (() => {
 
   const STEPS = [
     {
-      title: 'Welcome to the Farm!',
-      body: 'GrokSight Animal Match is a cute memory game on the farmyard. Flip cards to find matching animal pairs!',
-      icon: '🌾',
+      title: 'Flip cards',
+      body: 'Tap any face-down card to reveal the animal. Cards are sized for easy thumbs on mobile.',
+      visual: 'flip',
     },
     {
-      title: 'Music & Flips',
-      body: 'Your Trance Radio streams in the background — toggle it in Settings. Each card flip has a quiet, satisfying click. No other sound effects.',
-      icon: '🔊',
+      title: 'Find pairs',
+      body: 'Flip two cards per turn. Matching pairs stay face-up. Mismatches flip back — remember where they hid!',
+      visual: 'match',
     },
     {
-      title: 'Animal Streak',
-      body: 'Chain consecutive matches without a miss to build your Animal Streak. Higher streaks mean bigger scores!',
-      icon: '🐾',
-    },
-    {
-      title: 'Grow Your Barnyard',
-      body: 'Meet every farm animal and fill your barn! Difficulty grows from 4×4 to 6×6 as you become a Farm Master.',
-      icon: '🐄',
+      title: 'Score & streak',
+      body: 'Chain matches to build your Animal Streak and score big. Fill your barn as grids grow from 4×4 to 6×6!',
+      visual: 'streak',
     },
   ];
 
@@ -40,6 +35,52 @@ const Tutorial = (() => {
     localStorage.setItem(STORAGE_KEY, 'true');
   }
 
+  function visualHtml(type) {
+    switch (type) {
+      case 'flip':
+        return `
+          <div class="tutorial-demo tutorial-demo--flip" aria-hidden="true">
+            <div class="tutorial-mock-card tutorial-mock-card--back"></div>
+            <div class="tutorial-mock-card tutorial-mock-card--front tutorial-mock-card--cow">🐄</div>
+            <span class="tutorial-finger">👆</span>
+          </div>`;
+      case 'match':
+        return `
+          <div class="tutorial-demo tutorial-demo--row" aria-hidden="true">
+            <div class="tutorial-mock-card tutorial-mock-card--mini tutorial-mock-card--matched">🐷</div>
+            <div class="tutorial-mock-card tutorial-mock-card--mini tutorial-mock-card--matched">🐷</div>
+            <div class="tutorial-mock-card tutorial-mock-card--mini tutorial-mock-card--back"></div>
+            <div class="tutorial-mock-card tutorial-mock-card--mini tutorial-mock-card--back"></div>
+          </div>`;
+      case 'streak':
+        return `
+          <div class="tutorial-demo tutorial-demo--streak" aria-hidden="true">
+            <div class="tutorial-streak-pill">🐾 ×3 STREAK</div>
+            <div class="tutorial-score-pop">+120</div>
+          </div>`;
+      case 'grid':
+        return `
+          <div class="tutorial-demo tutorial-demo--grid" aria-hidden="true">
+            <span class="tutorial-grid-step is-done">4×4</span>
+            <span class="tutorial-grid-arrow">→</span>
+            <span class="tutorial-grid-step is-next">5×5</span>
+            <span class="tutorial-grid-arrow">→</span>
+            <span class="tutorial-grid-step">6×6</span>
+          </div>`;
+      case 'radio':
+        return `
+          <div class="tutorial-demo tutorial-demo--radio" aria-hidden="true">
+            <div class="tutorial-radio-bar">
+              <span class="tutorial-radio-icon">📻</span>
+              <span class="tutorial-radio-waves"></span>
+            </div>
+            <div class="tutorial-mock-card tutorial-mock-card--mini tutorial-mock-card--back tutorial-mock-card--tap"></div>
+          </div>`;
+      default:
+        return '';
+    }
+  }
+
   function buildOverlay() {
     if (overlay) return overlay;
 
@@ -50,8 +91,8 @@ const Tutorial = (() => {
     overlay.setAttribute('aria-label', 'Tutorial');
     overlay.innerHTML = `
       <div class="tutorial-card">
-        <div id="tutorial-icon" class="tutorial-icon"></div>
         <div class="tutorial-progress" id="tutorial-dots"></div>
+        <div id="tutorial-demo" class="tutorial-demo-wrap"></div>
         <h3 id="tutorial-title"></h3>
         <p id="tutorial-body"></p>
         <div class="tutorial-actions">
@@ -79,7 +120,7 @@ const Tutorial = (() => {
   function renderStep() {
     const step = STEPS[stepIndex];
     const el = buildOverlay();
-    el.querySelector('#tutorial-icon').textContent = step.icon;
+    el.querySelector('#tutorial-demo').innerHTML = visualHtml(step.visual);
     el.querySelector('#tutorial-title').textContent = step.title;
     el.querySelector('#tutorial-body').textContent = step.body;
 
@@ -109,6 +150,12 @@ const Tutorial = (() => {
     onComplete = null;
   }
 
+  function dismiss() {
+    if (overlay) overlay.classList.add('hidden');
+    stepIndex = 0;
+    onComplete = null;
+  }
+
   function show(callback) {
     onComplete = callback;
     if (isDone()) {
@@ -120,5 +167,5 @@ const Tutorial = (() => {
     buildOverlay().classList.remove('hidden');
   }
 
-  return { show, isDone };
+  return { show, isDone, dismiss };
 })();
